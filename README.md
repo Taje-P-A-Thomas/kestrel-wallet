@@ -1,0 +1,51 @@
+# Kestrel · banking-style wallet (concept app)
+
+A secure-feeling money app for **Android, iPhone and web** from one React Native codebase: biometric login, live balance, spending insights, card controls and a full send-money flow.
+Concept project by **Taje Thomas**. All accounts, cards, people and transactions are demo data. **No real money moves.**
+
+| Home | Insights | Send money |
+|---|---|---|
+| ![Home](docs/screenshots/03-home.png) | ![Insights](docs/screenshots/04-insights.png) | ![Review](docs/screenshots/08-review.png) |
+
+## Features
+- **Biometric login**: Face ID / Touch ID / fingerprint (expo-local-authentication) with a 4-digit PIN fallback; wrong PINs shake
+- **PIN stored in the iOS Keychain / Android Keystore** (expo-secure-store); auto-lock after 1 minute in the background; lock button
+- **Home**: balance with hide/show, money in/out this month, savings vault with goal progress, 14-day spending chart, recent activity
+- **Send money flow**: pick a contact → amount keypad with balance check → review with note → approve with biometrics or PIN → animated success
+- **Activity**: search, filters (in/out/category), grouped by day with daily totals, transaction receipts you can share
+- **Insights**: spending donut by category, budgets that turn amber then red, 6-month bar chart, month switcher
+- **Card**: card that flips to reveal details after biometric check, freeze, online and contactless toggles, monthly limit
+- Everything persists on the device
+
+## Tech
+| Layer | Choice |
+|---|---|
+| App | React Native 0.88, Expo SDK 58, TypeScript (strict) |
+| Navigation | Expo Router: tabs + modals, gated by a `LockGate` |
+| Security | expo-local-authentication, expo-secure-store, AppState auto-lock |
+| Charts | Hand-built with react-native-svg (donut, bars, smooth area) |
+| State | React context store, AsyncStorage persistence, deterministic seed data |
+| Polish | expo-haptics, expo-linear-gradient, Animated card flip and success |
+| Builds | GitHub Actions APK workflow, EAS profiles, static web export |
+
+## Architecture
+```
+LockGate ── no PIN ──► Setup (name, PIN, biometrics)
+   │──── locked ─────► Lock (biometrics → PIN)
+   └──── unlocked ───► Tabs: Home · Activity · Insights · Card
+                         + modals: Send, Add money · Receipt
+WalletProvider (store.tsx)
+   balance · savings · transactions · card · security settings
+   send() / addMoney() / moveToSavings() / confirmWithBiometrics()
+```
+
+## Run it
+```bash
+npm install
+npx expo start          # Expo Go on Android or iPhone (biometrics work on a real device)
+npx expo start --web    # web uses the PIN only
+```
+
+## Installable builds
+- **Android APK**: `.github/workflows/android-apk.yml` builds one on every push to `main` (see the `latest-apk` release).
+- EAS: `npx eas-cli@latest build -p android --profile preview`, or `-p ios` with an Apple Developer account.

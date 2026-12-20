@@ -1,0 +1,24 @@
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { WalletProvider } from '../lib/store';
+import { colors } from '../lib/theme';
+import { LockGate } from '../components/LockGate';
+
+export default function RootLayout() {
+  return (
+    <SafeAreaProvider>
+      <WalletProvider>
+        <StatusBar style="light" />
+        <LockGate>
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'slide_from_right' }}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="send" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="add" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="tx/[id]" />
+          </Stack>
+        </LockGate>
+      </WalletProvider>
+    </SafeAreaProvider>
+  );
+}

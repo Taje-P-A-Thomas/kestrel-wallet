@@ -1,17 +1,22 @@
 {
   "expo": {
-    "name": "kestrel",
-    "slug": "kestrel",
+    "name": "Kestrel",
+    "slug": "kestrel-wallet",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "scheme": "kestrel",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#060A12",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.tajethomas.kestrel",
+      "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
     },
     "android": {
+      "package": "com.tajethomas.kestrel",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#C6F432",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -19,7 +24,19 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
-    }
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "bundler": "metro",
+      "name": "Kestrel · wallet concept",
+      "themeColor": "#060A12"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-secure-store",
+      ["expo-splash-screen", { "image": "./assets/splash-icon.png", "imageWidth": 160, "backgroundColor": "#060A12" }],
+      ["expo-local-authentication", { "faceIDPermission": "Kestrel uses Face ID to unlock the app and approve payments." }]
+    ],
+    "experiments": { "typedRoutes": true }
   }
 }
