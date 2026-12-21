@@ -8,6 +8,7 @@ Concept project by **Taje Thomas**. All accounts, cards, people and transactions
 | ![Home](docs/screenshots/03-home.png) | ![Insights](docs/screenshots/04-insights.png) | ![Review](docs/screenshots/08-review.png) |
 
 ## Features
+- **Motion:** screens slide in, lists and cards ease in one after another, and buttons spring under your finger. The balance counts up when the home screen opens.
 - **Biometric login**: Face ID / Touch ID / fingerprint (expo-local-authentication) with a 4-digit PIN fallback; wrong PINs shake
 - **PIN stored in the iOS Keychain / Android Keystore** (expo-secure-store); auto-lock after 1 minute in the background; lock button
 - **Home**: balance with hide/show, money in/out this month, savings vault with goal progress, 14-day spending chart, recent activity

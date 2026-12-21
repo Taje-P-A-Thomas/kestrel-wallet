@@ -58,7 +58,7 @@ export default function Activity() {
             <Text style={styles.secTotal}>{hideBalance ? '•••' : money(section.total, { sign: true })}</Text>
           </View>
         )}
-        renderItem={({ item }) => <TxRow tx={item} hide={hideBalance} />}
+        renderItem={({ item, index }) => <TxRow index={index} tx={item} hide={hideBalance} />}
         ListEmptyComponent={<Text style={styles.empty}>No payments match.</Text>}
       />
     </SafeAreaView>

@@ -8,6 +8,7 @@ import { Area } from '../../components/Charts';
 import { TxRow } from '../../components/TxRow';
 import { useWallet } from '../../lib/store';
 import { colors, money } from '../../lib/theme';
+import { useCountUp } from '../../components/Motion';
 
 const DAY = 86400000;
 
@@ -35,6 +36,7 @@ export default function Home() {
   const hour = new Date().getHours();
   const greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
   const show = (n: number) => (hideBalance ? '$ ••••' : money(n));
+  const shownBalance = useCountUp(balance);
 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
@@ -56,7 +58,7 @@ export default function Home() {
               <Ionicons name={hideBalance ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.textDim} />
             </Pressable>
           </View>
-          <Text style={styles.balance}>{show(balance)}</Text>
+          <Text style={styles.balance}>{show(Math.round(shownBalance * 100) / 100)}</Text>
           <View style={{ flexDirection: 'row', gap: 16, marginTop: 6 }}>
             <Text style={styles.flow}><Text style={{ color: colors.accent }}>↓ {hideBalance ? '•••' : money(inMonth, { cents: false })}</Text>  in this month</Text>
             <Text style={styles.flow}><Text style={{ color: colors.red }}>↑ {hideBalance ? '•••' : money(outMonth, { cents: false })}</Text>  out</Text>
@@ -92,7 +94,7 @@ export default function Home() {
           <Text style={styles.section}>Recent activity</Text>
           <Pressable onPress={() => router.push('/activity')}><Text style={{ color: colors.accent, fontWeight: '700' }}>See all</Text></Pressable>
         </View>
-        {txs.slice(0, 6).map((t) => <TxRow key={t.id} tx={t} hide={hideBalance} />)}
+        {txs.slice(0, 6).map((t, i) => <TxRow index={i} key={t.id} tx={t} hide={hideBalance} />)}
       </ScrollView>
     </SafeAreaView>
   );
