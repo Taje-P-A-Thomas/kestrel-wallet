@@ -59,7 +59,7 @@ export default function Send() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
       {step !== 'done' && (
         <View style={styles.head}>
-          <Pressable onPress={back} hitSlop={12} accessibilityLabel="Back"><Ionicons name={step === 'who' ? 'close' : 'chevron-back'} size={26} color={colors.text} /></Pressable>
+          <Pressable style={{ minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' }}  onPress={back} hitSlop={12} accessibilityLabel="Back"><Ionicons name={step === 'who' ? 'close' : 'chevron-back'} size={26} color={colors.text} /></Pressable>
           <Text style={styles.headTitle}>{step === 'who' ? 'Send to' : step === 'amount' ? 'Amount' : step === 'review' ? 'Review' : 'Approve'}</Text>
           <View style={{ width: 26 }} />
         </View>
@@ -114,7 +114,7 @@ export default function Send() {
               <Line label="From" value="Main account · USD" />
               <Line label="Arrives" value="Instantly" />
               <Line label="Fee" value="Free" />
-              <TextInput value={note} onChangeText={setNote} placeholder="Add a note (optional)" placeholderTextColor={colors.textMuted} style={styles.note} maxLength={60} />
+              <TextInput accessibilityLabel="Add a note (optional)" value={note} onChangeText={setNote} placeholder="Add a note (optional)" placeholderTextColor={colors.textMuted} style={styles.note} maxLength={60} />
             </View>
             {card.frozen && <Text style={[styles.small, { marginTop: 10, textAlign: 'center' }]}>Your card is frozen, but transfers from your balance still work.</Text>}
           </View>

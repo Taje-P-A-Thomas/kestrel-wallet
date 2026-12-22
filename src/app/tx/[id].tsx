@@ -20,7 +20,7 @@ export default function TxDetail() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={styles.head}>
-        <Pressable onPress={() => router.back()} hitSlop={12} accessibilityLabel="Back"><Ionicons name="chevron-back" size={26} color={colors.text} /></Pressable>
+        <Pressable style={{ minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' }}  onPress={() => router.back()} hitSlop={12} accessibilityLabel="Back"><Ionicons name="chevron-back" size={26} color={colors.text} /></Pressable>
         <Pressable onPress={() => Share.share({ message: `${tx.title}: ${money(tx.amount)} on ${date} (Kestrel demo receipt)` })} hitSlop={12} accessibilityLabel="Share receipt"><Ionicons name="share-outline" size={24} color={colors.text} /></Pressable>
       </View>
       <View style={styles.body}>

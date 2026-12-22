@@ -64,15 +64,15 @@ export default function CardScreen() {
 
         <View style={styles.panel}>
           <Row icon="snow-outline" label="Freeze card" hint="Block all payments instantly">
-            <Switch value={card.frozen} onValueChange={(v) => updateCard({ frozen: v })} trackColor={{ true: colors.blue, false: colors.surface2 }} thumbColor="#fff" />
+            <Switch accessibilityLabel="Freeze card" value={card.frozen} onValueChange={(v) => updateCard({ frozen: v })} trackColor={{ true: colors.blue, false: colors.surface2 }} thumbColor="#fff" />
           </Row>
           <View style={styles.sep} />
           <Row icon="globe-outline" label="Online payments" hint="Shopping on websites and apps">
-            <Switch value={card.online} onValueChange={(v) => updateCard({ online: v })} trackColor={{ true: colors.green, false: colors.surface2 }} thumbColor="#fff" disabled={card.frozen} />
+            <Switch accessibilityLabel="Online payments" value={card.online} onValueChange={(v) => updateCard({ online: v })} trackColor={{ true: colors.green, false: colors.surface2 }} thumbColor="#fff" disabled={card.frozen} />
           </Row>
           <View style={styles.sep} />
           <Row icon="radio-outline" label="Contactless" hint="Tap to pay in stores">
-            <Switch value={card.contactless} onValueChange={(v) => updateCard({ contactless: v })} trackColor={{ true: colors.green, false: colors.surface2 }} thumbColor="#fff" disabled={card.frozen} />
+            <Switch accessibilityLabel="Contactless" value={card.contactless} onValueChange={(v) => updateCard({ contactless: v })} trackColor={{ true: colors.green, false: colors.surface2 }} thumbColor="#fff" disabled={card.frozen} />
           </Row>
         </View>
 
@@ -91,7 +91,7 @@ export default function CardScreen() {
         <Text style={styles.section}>Security</Text>
         <View style={styles.panel}>
           <Row icon={biometry.label.includes('Face') ? 'scan-outline' : 'finger-print-outline'} label={`Unlock with ${biometry.label}`} hint={biometry.available ? 'Also approves payments' : 'Not available on this device'}>
-            <Switch value={biometricsOn && biometry.available} onValueChange={setBiometricsOn} disabled={!biometry.available} trackColor={{ true: colors.green, false: colors.surface2 }} thumbColor="#fff" />
+            <Switch accessibilityLabel="Unlock with biometrics" value={biometricsOn && biometry.available} onValueChange={setBiometricsOn} disabled={!biometry.available} trackColor={{ true: colors.green, false: colors.surface2 }} thumbColor="#fff" />
           </Row>
           <View style={styles.sep} />
           <Row icon="time-outline" label="Auto-lock" hint="Locks after 1 minute in the background"><Ionicons name="checkmark-circle" size={22} color={colors.green} /></Row>

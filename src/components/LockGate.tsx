@@ -10,7 +10,7 @@ import { PinDots, PinPad } from './PinPad';
 /** Renders the app only when unlocked; otherwise first-run setup or the lock screen. */
 export function LockGate({ children }: { children: ReactNode }) {
   const { ready, hasPin, locked } = useWallet();
-  if (!ready) return <View style={styles.center}><ActivityIndicator color={colors.accent} /></View>;
+  if (!ready) return <View style={styles.center}><ActivityIndicator accessibilityLabel="Loading" color={colors.accent} /></View>;
   if (!hasPin) return <Setup />;
   if (locked) return <Lock />;
   return <>{children}</>;
@@ -80,12 +80,12 @@ function Setup() {
             </View>
             <View style={styles.card}>
               <Text style={styles.label}>What should we call you?</Text>
-              <TextInput value={name} onChangeText={setName} placeholder="First and last name" placeholderTextColor={colors.textMuted} style={styles.input} autoFocus onSubmitEditing={() => setStep('pin')} />
+              <TextInput accessibilityLabel="Your name" value={name} onChangeText={setName} placeholder="First and last name" placeholderTextColor={colors.textMuted} style={styles.input} autoFocus onSubmitEditing={() => setStep('pin')} />
               {biometry.available && (
                 <View style={styles.bioRow}>
                   <Ionicons name={biometry.label.includes('Face') ? 'scan' : 'finger-print'} size={22} color={colors.accent} />
                   <Text style={{ color: colors.text, flex: 1, marginLeft: 10, fontWeight: '600' }}>Unlock with {biometry.label}</Text>
-                  <Switch value={bio} onValueChange={setBio} trackColor={{ true: colors.green, false: colors.surface2 }} thumbColor="#fff" />
+                  <Switch accessibilityLabel="Unlock with Face ID or fingerprint" value={bio} onValueChange={setBio} trackColor={{ true: colors.green, false: colors.surface2 }} thumbColor="#fff" />
                 </View>
               )}
             </View>

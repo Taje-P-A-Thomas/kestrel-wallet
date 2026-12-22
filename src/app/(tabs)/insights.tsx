@@ -40,9 +40,9 @@ export default function Insights() {
       <ScrollView contentContainerStyle={styles.wrap}>
         <Text style={styles.h1}>Insights</Text>
         <View style={styles.monthRow}>
-          <Pressable onPress={() => setMonthsBack((m) => Math.min(2, m + 1))} hitSlop={10} accessibilityLabel="Previous month"><Ionicons name="chevron-back" size={22} color={monthsBack < 2 ? colors.text : colors.textMuted} /></Pressable>
+          <Pressable style={{ minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' }} onPress={() => setMonthsBack((m) => Math.min(2, m + 1))} hitSlop={10} accessibilityLabel="Previous month"><Ionicons name="chevron-back" size={22} color={monthsBack < 2 ? colors.text : colors.textMuted} /></Pressable>
           <Text style={styles.month}>{monthName}</Text>
-          <Pressable onPress={() => setMonthsBack((m) => Math.max(0, m - 1))} hitSlop={10} accessibilityLabel="Next month"><Ionicons name="chevron-forward" size={22} color={monthsBack > 0 ? colors.text : colors.textMuted} /></Pressable>
+          <Pressable style={{ minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' }} onPress={() => setMonthsBack((m) => Math.max(0, m - 1))} hitSlop={10} accessibilityLabel="Next month"><Ionicons name="chevron-forward" size={22} color={monthsBack > 0 ? colors.text : colors.textMuted} /></Pressable>
         </View>
 
         <View style={[styles.panel, { alignItems: 'center' }]}>

@@ -37,7 +37,7 @@ export default function Activity() {
         <Text style={styles.h1}>Activity</Text>
         <View style={styles.search}>
           <Ionicons name="search" size={18} color={colors.textMuted} />
-          <TextInput value={q} onChangeText={setQ} placeholder="Search payments" placeholderTextColor={colors.textMuted} style={styles.input} />
+          <TextInput accessibilityLabel="Search payments" value={q} onChangeText={setQ} placeholder="Search payments" placeholderTextColor={colors.textMuted} style={styles.input} />
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 12 }}>
           {FILTERS.map((x) => (
