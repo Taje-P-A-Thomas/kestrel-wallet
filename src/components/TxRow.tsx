@@ -34,8 +34,8 @@ export function TxRow({ tx, hide, index = 0 }: { tx: Tx; hide?: boolean; index?:
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 8, borderRadius: 16 },
-  icon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 8, borderRadius: 10 },
+  icon: { width: 44, height: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   title: { color: colors.text, fontSize: 15, fontWeight: '700' },
   sub: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
   amount: { color: colors.text, fontSize: 15, fontWeight: '700', marginLeft: 8 },

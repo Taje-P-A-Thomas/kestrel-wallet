@@ -41,11 +41,11 @@ export default function AddMoney() {
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 12 },
-  title: { color: colors.text, fontWeight: '800', fontSize: 17 },
+  title: { color: colors.text, fontWeight: '800', fontSize: 17, fontVariant: ['tabular-nums'] },
   body: { flex: 1, justifyContent: 'space-between', padding: 20, maxWidth: 520, width: '100%', alignSelf: 'center' },
-  amount: { color: colors.text, fontSize: 56, fontWeight: '900', marginTop: 30 },
-  source: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, marginTop: 14 },
-  cta: { backgroundColor: colors.accent, borderRadius: 18, paddingVertical: 17, alignItems: 'center', marginTop: 12 },
-  ctaText: { color: colors.accentInk, fontWeight: '900', fontSize: 17 },
+  amount: { color: colors.text, fontSize: 56, fontWeight: '900', marginTop: 30, fontVariant: ['tabular-nums'] },
+  source: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 8, marginTop: 14 },
+  cta: { backgroundColor: colors.accent, borderRadius: 11, paddingVertical: 17, alignItems: 'center', marginTop: 12 },
+  ctaText: { color: colors.accentInk, fontWeight: '900', fontSize: 17, fontVariant: ['tabular-nums'] },
   note: { color: colors.textMuted, textAlign: 'center', fontSize: 12, marginTop: 10 },
 });

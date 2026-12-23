@@ -11,7 +11,9 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.tajethomas.kestrel",
-      "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.tajethomas.kestrel",
@@ -27,16 +29,30 @@
       "favicon": "./assets/favicon.png",
       "output": "single",
       "bundler": "metro",
-      "name": "Kestrel · wallet concept",
+      "name": "Kestrel \u00b7 wallet concept",
       "themeColor": "#060A12"
     },
     "plugins": [
       "expo-router",
       "expo-font",
       "expo-secure-store",
-      ["expo-splash-screen", { "image": "./assets/splash-icon.png", "imageWidth": 160, "backgroundColor": "#060A12" }],
-      ["expo-local-authentication", { "faceIDPermission": "Kestrel uses Face ID to unlock the app and approve payments." }]
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "backgroundColor": "#060A12"
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Kestrel uses Face ID to unlock the app and approve payments."
+        }
+      ]
     ],
-    "experiments": { "typedRoutes": true }
+    "experiments": {
+      "typedRoutes": true
+    }
   }
 }
