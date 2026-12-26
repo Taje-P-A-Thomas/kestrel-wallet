@@ -1,5 +1,7 @@
 # Kestrel · banking-style wallet (concept app)
 
+![CI](https://github.com/Taje-P-A-Thomas/kestrel-wallet/actions/workflows/ci.yml/badge.svg)
+
 A secure-feeling money app for **Android, iPhone and web** from one React Native codebase: biometric login, live balance, spending insights, card controls and a full send-money flow.
 Concept project by **Taje Thomas**. All accounts, cards, people and transactions are demo data. **No real money moves.**
 
@@ -97,3 +99,7 @@ eas build -p ios --profile preview
 ```
 
 `eas build` asks you to sign in to your Apple developer account and creates the certificates. When the build finishes, open its link on the iPhone to install. For TestFlight or the App Store, use `--profile production` and then `eas submit -p ios`.
+
+## Checks
+`npm test` runs the unit tests, `npm run lint` and `npm run format:check` run ESLint and Prettier, and `npm run typecheck` runs TypeScript.
+GitHub Actions runs all four on every push to main (the CI badge above).
