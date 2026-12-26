@@ -6,21 +6,21 @@ export function Donut({ data, size = 190, stroke = 26, center }: { data: { value
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const total = data.reduce((s, d) => s + d.value, 0) || 1;
-  let offset = 0;
+  // each slice starts where the ones before it end
+  const lens = data.map((d) => (d.value / total) * c);
+  const starts = lens.map((_, i) => lens.slice(0, i).reduce((s, l) => s + l, 0));
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={size} height={size} style={{ position: 'absolute' }}>
         <G rotation={-90} origin={`${size / 2}, ${size / 2}`}>
           <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.surface2} strokeWidth={stroke} fill="none" />
           {data.map((d, i) => {
-            const len = (d.value / total) * c;
+            const len = lens[i];
             const gap = data.length > 1 ? 3 : 0;
-            const el = (
+            return (
               <Circle key={i} cx={size / 2} cy={size / 2} r={r} stroke={d.color} strokeWidth={stroke} fill="none"
-                strokeDasharray={`${Math.max(0, len - gap)} ${c}`} strokeDashoffset={-offset} strokeLinecap="butt" />
+                strokeDasharray={`${Math.max(0, len - gap)} ${c}`} strokeDashoffset={-starts[i]} strokeLinecap="butt" />
             );
-            offset += len;
-            return el;
           })}
         </G>
       </Svg>

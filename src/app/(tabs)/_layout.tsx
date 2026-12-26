@@ -3,7 +3,9 @@ import { Tabs } from 'expo-router';
 import { colors } from '../../lib/theme';
 
 const icon = (name: keyof typeof Ionicons.glyphMap, active: keyof typeof Ionicons.glyphMap) =>
-  ({ color, focused }: { color: unknown; focused: boolean }) => <Ionicons name={focused ? active : name} size={24} color={color as string} />;
+  function TabIcon({ color, focused }: { color: unknown; focused: boolean }) {
+    return <Ionicons name={focused ? active : name} size={24} color={color as string} />;
+  };
 
 export default function TabsLayout() {
   return (
