@@ -8,6 +8,8 @@ import { STARTING_BALANCE, seedTransactions, type Tx } from './data';
 const KEY = 'kestrel:v1';
 const PIN_KEY = 'kestrel_pin';
 const AUTO_LOCK_MS = 60_000;
+/** The web demo's PIN, shown on screen wherever a PIN is asked for. Installed apps never use it. */
+export const DEMO_PIN = '1234';
 
 /** PIN lives in the Keychain / Android Keystore via SecureStore. The web demo falls back to local storage. */
 const secure = {
@@ -32,7 +34,9 @@ type Store = {
   biometry: Biometry;
   hideBalance: boolean;
   setHideBalance: (v: boolean) => void;
+  demo: boolean;
   setup: (name: string, pin: string, biometrics: boolean) => Promise<void>;
+  tryDemo: () => Promise<void>;
   unlockWithPin: (pin: string) => Promise<boolean>;
   unlockWithBiometrics: () => Promise<boolean>;
   confirmWithBiometrics: (reason: string) => Promise<boolean>;
@@ -59,6 +63,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [biometricsOn, setBiometricsOn] = useState(false);
   const [biometry, setBiometry] = useState<Biometry>({ available: false, label: 'Biometrics' });
   const [hideBalance, setHideBalance] = useState(false);
+  const [demo, setDemo] = useState(false);
   const backgroundedAt = useRef<number | null>(null);
 
   useEffect(() => {
@@ -74,6 +79,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           if (s.card) setCard(s.card);
           setBiometricsOn(!!s.biometricsOn);
           setHideBalance(!!s.hideBalance);
+          setDemo(!!s.demo);
         }
         setHasPin(!!pin);
       } catch { /* fresh install */ }
@@ -94,8 +100,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!ready) return;
-    AsyncStorage.setItem(KEY, JSON.stringify({ name, balance, savings, txs, card, biometricsOn, hideBalance })).catch(() => {});
-  }, [ready, name, balance, savings, txs, card, biometricsOn, hideBalance]);
+    AsyncStorage.setItem(KEY, JSON.stringify({ name, balance, savings, txs, card, biometricsOn, hideBalance, demo })).catch(() => {});
+  }, [ready, name, balance, savings, txs, card, biometricsOn, hideBalance, demo]);
 
   // auto-lock after a minute in the background
   useEffect(() => {
@@ -110,6 +116,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     await secure.set(PIN_KEY, pin);
     setName(n.trim());
     setBiometricsOn(bio);
+    setHasPin(true);
+    setLocked(false);
+  }, []);
+
+  // One tap into a ready-made wallet with sample money, skipping PIN setup (web visitors).
+  const tryDemo = useCallback(async () => {
+    await secure.set(PIN_KEY, DEMO_PIN);
+    setName('Alex Morgan');
+    setBiometricsOn(false);
+    setDemo(true);
     setHasPin(true);
     setLocked(false);
   }, []);
@@ -165,13 +181,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setSavings(1250);
     setTxs(seedTransactions());
     setBiometricsOn(false);
+    setDemo(false);
     setLocked(true);
   }, []);
 
   const value = useMemo<Store>(() => ({
-    ready, hasPin, locked, name, balance, savings, txs, card, biometricsOn, biometry, hideBalance, setHideBalance,
+    ready, hasPin, locked, demo, tryDemo, name, balance, savings, txs, card, biometricsOn, biometry, hideBalance, setHideBalance,
     setup, unlockWithPin, unlockWithBiometrics, confirmWithBiometrics, lock, send, addMoney, moveToSavings, updateCard, setBiometricsOn, reset,
-  }), [ready, hasPin, locked, name, balance, savings, txs, card, biometricsOn, biometry, hideBalance, setup, unlockWithPin, unlockWithBiometrics, confirmWithBiometrics, lock, send, addMoney, moveToSavings, updateCard, reset]);
+  }), [ready, hasPin, locked, demo, tryDemo, name, balance, savings, txs, card, biometricsOn, biometry, hideBalance, setup, unlockWithPin, unlockWithBiometrics, confirmWithBiometrics, lock, send, addMoney, moveToSavings, updateCard, reset]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

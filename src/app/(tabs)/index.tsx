@@ -54,7 +54,7 @@ export default function Home() {
         <LinearGradient colors={['#1B2A12', '#0F1622']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.balanceCard}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text style={styles.cardLabel}>Main account · USD</Text>
-            <Pressable style={{ minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' }} onPress={() => setHideBalance(!hideBalance)} hitSlop={10} accessibilityLabel={hideBalance ? 'Show balance' : 'Hide balance'}>
+            <Pressable style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }} onPress={() => setHideBalance(!hideBalance)} hitSlop={10} accessibilityLabel={hideBalance ? 'Show balance' : 'Hide balance'}>
               <Ionicons name={hideBalance ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.textDim} />
             </Pressable>
           </View>
@@ -92,7 +92,7 @@ export default function Home() {
 
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 22, marginBottom: 6 }}>
           <Text style={styles.section}>Recent activity</Text>
-          <Pressable style={{ minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' }} onPress={() => router.push('/activity')}><Text style={{ color: colors.accent, fontWeight: '700' }}>See all</Text></Pressable>
+          <Pressable style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }} onPress={() => router.push('/activity')}><Text style={{ color: colors.accent, fontWeight: '700' }}>See all</Text></Pressable>
         </View>
         {txs.slice(0, 6).map((t, i) => <TxRow index={i} key={t.id} tx={t} hide={hideBalance} />)}
       </ScrollView>

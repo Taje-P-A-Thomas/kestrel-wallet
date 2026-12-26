@@ -7,14 +7,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar } from '../components/Avatar';
 import { AmountPad, PinDots, PinPad } from '../components/PinPad';
 import { contacts, type Contact } from '../lib/data';
-import { useWallet } from '../lib/store';
+import { DEMO_PIN, useWallet } from '../lib/store';
 import { colors, money } from '../lib/theme';
 
 type Step = 'who' | 'amount' | 'review' | 'pin' | 'done';
 
 export default function Send() {
   const router = useRouter();
-  const { balance, send, biometricsOn, biometry, confirmWithBiometrics, unlockWithPin, card } = useWallet();
+  const { balance, send, biometricsOn, biometry, confirmWithBiometrics, unlockWithPin, card, demo } = useWallet();
   const [step, setStep] = useState<Step>('who');
   const [to, setTo] = useState<Contact | null>(null);
   const [amount, setAmount] = useState('0');
@@ -59,7 +59,7 @@ export default function Send() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
       {step !== 'done' && (
         <View style={styles.head}>
-          <Pressable style={{ minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' }}  onPress={back} hitSlop={12} accessibilityLabel="Back"><Ionicons name={step === 'who' ? 'close' : 'chevron-back'} size={26} color={colors.text} /></Pressable>
+          <Pressable style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}  onPress={back} hitSlop={12} accessibilityLabel="Back"><Ionicons name={step === 'who' ? 'close' : 'chevron-back'} size={26} color={colors.text} /></Pressable>
           <Text style={styles.headTitle}>{step === 'who' ? 'Send to' : step === 'amount' ? 'Amount' : step === 'review' ? 'Review' : 'Approve'}</Text>
           <View style={{ width: 26 }} />
         </View>
@@ -129,6 +129,7 @@ export default function Send() {
         <View style={[styles.body, { flex: 1, justifyContent: 'space-around' }]}>
           <View style={{ alignItems: 'center' }}>
             <Text style={styles.toName}>Enter your PIN to approve</Text>
+            {demo ? <Text style={{ color: colors.textMuted, marginTop: 6 }}>Demo PIN: {DEMO_PIN}</Text> : null}
             <PinDots value={pin} error={pinError} />
           </View>
           <PinPad value={pin} onChange={setPin} />

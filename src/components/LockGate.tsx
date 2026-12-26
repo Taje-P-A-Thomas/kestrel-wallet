@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useWallet } from '../lib/store';
+import { DEMO_PIN, useWallet } from '../lib/store';
 import { colors } from '../lib/theme';
 import { PinDots, PinPad } from './PinPad';
 import { Image as RNImage } from 'react-native';
@@ -24,7 +24,7 @@ function Logo() {
 }
 
 function Lock() {
-  const { name, biometricsOn, biometry, unlockWithBiometrics, unlockWithPin } = useWallet();
+  const { name, biometricsOn, biometry, unlockWithBiometrics, unlockWithPin, demo } = useWallet();
   const [pin, setPin] = useState('');
   const [error, setError] = useState(false);
   const canBio = biometricsOn && biometry.available;
@@ -42,7 +42,7 @@ function Lock() {
       <View style={{ alignItems: 'center' }}>
         <Logo />
         <Text style={styles.h1}>Welcome back{name ? `, ${name.split(' ')[0]}` : ''}</Text>
-        <Text style={styles.sub}>{canBio ? `Use ${biometry.label} or enter your PIN` : 'Enter your 4-digit PIN'}</Text>
+        <Text style={styles.sub}>{canBio ? `Use ${biometry.label} or enter your PIN` : demo ? `Enter the demo PIN: ${DEMO_PIN}` : 'Enter your 4-digit PIN'}</Text>
         <PinDots value={pin} error={error} />
       </View>
       <PinPad value={pin} onChange={setPin} extraKey={canBio ? { icon: biometry.label.includes('Face') ? 'scan' : 'finger-print', onPress: unlockWithBiometrics, label: biometry.label } : undefined} />
@@ -52,7 +52,7 @@ function Lock() {
 }
 
 function Setup() {
-  const { setup, biometry } = useWallet();
+  const { setup, biometry, tryDemo } = useWallet();
   const [step, setStep] = useState<'name' | 'pin' | 'confirm'>('name');
   const [name, setName] = useState('');
   const [pin, setPin] = useState('');
@@ -88,8 +88,16 @@ function Setup() {
                 </View>
               )}
             </View>
-            <Pressable onPress={() => setStep('pin')} style={({ pressed }) => [styles.cta, pressed && { opacity: 0.85 }]}>
-              <Text style={styles.ctaText}>Continue</Text>
+            {Platform.OS === 'web' ? (
+              <View style={{ gap: 8 }}>
+                <Pressable onPress={tryDemo} accessibilityRole="button" style={({ pressed }) => [styles.cta, pressed && { opacity: 0.85 }]}>
+                  <Text style={styles.ctaText}>Try the demo</Text>
+                </Pressable>
+                <Text style={[styles.note, { marginTop: 0 }]}>Opens a sample wallet straight away. No PIN to set up; the demo PIN is {DEMO_PIN}.</Text>
+              </View>
+            ) : null}
+            <Pressable onPress={() => setStep('pin')} accessibilityRole="button" style={({ pressed }) => [Platform.OS === 'web' ? styles.ctaGhost : styles.cta, pressed && { opacity: 0.85 }]}>
+              <Text style={Platform.OS === 'web' ? styles.ctaGhostText : styles.ctaText}>{Platform.OS === 'web' ? 'Set up my own wallet' : 'Continue'}</Text>
             </Pressable>
             <Text style={styles.note}>Concept app by Taje Thomas · no real accounts or money</Text>
           </ScrollView>
@@ -107,7 +115,7 @@ function Setup() {
         <PinDots value={step === 'pin' ? pin : pin2} error={error} />
       </View>
       <PinPad value={step === 'pin' ? pin : pin2} onChange={step === 'pin' ? setPin : setPin2} />
-      <Pressable onPress={() => { setStep('name'); setPin(''); setPin2(''); }}><Text style={[styles.note, { color: colors.textDim }]}>Back</Text></Pressable>
+      <Pressable accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }} onPress={() => { setStep('name'); setPin(''); setPin2(''); }}><Text style={[styles.note, { color: colors.textDim }]}>Back</Text></Pressable>
     </SafeAreaView>
   );
 }
@@ -126,4 +134,6 @@ const styles = StyleSheet.create({
   cta: { backgroundColor: colors.accent, borderRadius: 11, paddingVertical: 17, alignItems: 'center' },
   ctaText: { color: colors.accentInk, fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'] },
   note: { color: colors.textMuted, fontSize: 12, textAlign: 'center' },
+  ctaGhost: { borderRadius: 11, paddingVertical: 15, alignItems: 'center', borderWidth: 1, borderColor: colors.border, minHeight: 44 },
+  ctaGhostText: { color: colors.text, fontSize: 16, fontWeight: '800' },
 });
