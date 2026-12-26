@@ -57,17 +57,48 @@ export function seedTransactions(now = Date.now()): Tx[] {
     for (let k = 0; k < count; k++) {
       const [title, category, min, max] = merchants[Math.floor(r() * merchants.length)];
       const amount = -Math.round((min + r() * (max - min)) * 100) / 100;
-      out.push({ id: `s${d}-${k}`, title, category, amount, at: now - d * day - Math.floor(r() * 12 + 7) * 3600000, status: 'completed' });
+      out.push({
+        id: `s${d}-${k}`,
+        title,
+        category,
+        amount,
+        at: now - d * day - Math.floor(r() * 12 + 7) * 3600000,
+        status: 'completed',
+      });
     }
-    if (d % 14 === 3) out.push({ id: `pay${d}`, title: 'Salary · Northwind Studio', category: 'income', amount: 2850, at: now - d * day - 9 * 3600000, status: 'completed' });
+    if (d % 14 === 3)
+      out.push({
+        id: `pay${d}`,
+        title: 'Salary · Northwind Studio',
+        category: 'income',
+        amount: 2850,
+        at: now - d * day - 9 * 3600000,
+        status: 'completed',
+      });
     if (d % 9 === 5) {
       const c = contacts[Math.floor(r() * contacts.length)];
       const amt = Math.round((10 + r() * 60) * 100) / 100;
       const inbound = r() > 0.5;
-      out.push({ id: `p${d}`, title: inbound ? `From ${c.name}` : `To ${c.name}`, category: 'transfer', amount: inbound ? amt : -amt, at: now - d * day - 15 * 3600000, counterparty: c.id, note: inbound ? 'Dinner split 🍜' : 'Concert tickets', status: 'completed' });
+      out.push({
+        id: `p${d}`,
+        title: inbound ? `From ${c.name}` : `To ${c.name}`,
+        category: 'transfer',
+        amount: inbound ? amt : -amt,
+        at: now - d * day - 15 * 3600000,
+        counterparty: c.id,
+        note: inbound ? 'Dinner split 🍜' : 'Concert tickets',
+        status: 'completed',
+      });
     }
   }
-  out.push({ id: 'pending1', title: 'Gadget Hub', category: 'shopping', amount: -89.99, at: now - 2 * 3600000, status: 'pending' });
+  out.push({
+    id: 'pending1',
+    title: 'Gadget Hub',
+    category: 'shopping',
+    amount: -89.99,
+    at: now - 2 * 3600000,
+    status: 'pending',
+  });
   return out.sort((a, b) => b.at - a.at);
 }
 

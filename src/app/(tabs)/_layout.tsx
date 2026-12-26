@@ -21,7 +21,10 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('home-outline', 'home') }} />
       <Tabs.Screen name="activity" options={{ title: 'Activity', tabBarIcon: icon('receipt-outline', 'receipt') }} />
-      <Tabs.Screen name="insights" options={{ title: 'Insights', tabBarIcon: icon('pie-chart-outline', 'pie-chart') }} />
+      <Tabs.Screen
+        name="insights"
+        options={{ title: 'Insights', tabBarIcon: icon('pie-chart-outline', 'pie-chart') }}
+      />
       <Tabs.Screen name="card" options={{ title: 'Card', tabBarIcon: icon('card-outline', 'card') }} />
     </Tabs>
   );

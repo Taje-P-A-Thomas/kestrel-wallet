@@ -11,7 +11,13 @@ export default function RootLayout() {
       <WalletProvider>
         <StatusBar style="light" />
         <LockGate>
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'slide_from_right' }}>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.bg },
+              animation: 'slide_from_right',
+            }}
+          >
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="send" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="add" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />

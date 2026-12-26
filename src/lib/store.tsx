@@ -82,7 +82,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           setDemo(!!s.demo);
         }
         setHasPin(!!pin);
-      } catch { /* fresh install */ }
+      } catch {
+        /* fresh install */
+      }
       try {
         if (Platform.OS !== 'web') {
           const [hw, enrolled, types] = await Promise.all([
@@ -91,23 +93,38 @@ export function WalletProvider({ children }: { children: ReactNode }) {
             LocalAuthentication.supportedAuthenticationTypesAsync(),
           ]);
           const face = types.includes(LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION);
-          setBiometry({ available: hw && enrolled, label: face ? (Platform.OS === 'ios' ? 'Face ID' : 'Face unlock') : Platform.OS === 'ios' ? 'Touch ID' : 'Fingerprint' });
+          setBiometry({
+            available: hw && enrolled,
+            label: face
+              ? Platform.OS === 'ios'
+                ? 'Face ID'
+                : 'Face unlock'
+              : Platform.OS === 'ios'
+                ? 'Touch ID'
+                : 'Fingerprint',
+          });
         }
-      } catch { /* no biometrics */ }
+      } catch {
+        /* no biometrics */
+      }
       setReady(true);
     })();
   }, []);
 
   useEffect(() => {
     if (!ready) return;
-    AsyncStorage.setItem(KEY, JSON.stringify({ name, balance, savings, txs, card, biometricsOn, hideBalance, demo })).catch(() => {});
+    AsyncStorage.setItem(
+      KEY,
+      JSON.stringify({ name, balance, savings, txs, card, biometricsOn, hideBalance, demo }),
+    ).catch(() => {});
   }, [ready, name, balance, savings, txs, card, biometricsOn, hideBalance, demo]);
 
   // auto-lock after a minute in the background
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'background' || s === 'inactive') backgroundedAt.current = Date.now();
-      if (s === 'active' && backgroundedAt.current && Date.now() - backgroundedAt.current > AUTO_LOCK_MS) setLocked(true);
+      if (s === 'active' && backgroundedAt.current && Date.now() - backgroundedAt.current > AUTO_LOCK_MS)
+        setLocked(true);
     });
     return () => sub.remove();
   }, []);
@@ -132,19 +149,29 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const unlockWithPin = useCallback(async (pin: string) => {
     const saved = await secure.get(PIN_KEY);
-    if (saved && saved === pin) { setLocked(false); return true; }
+    if (saved && saved === pin) {
+      setLocked(false);
+      return true;
+    }
     return false;
   }, []);
 
-  const confirmWithBiometrics = useCallback(async (reason: string) => {
-    if (Platform.OS === 'web' || !biometry.available) return false;
-    try {
-      const r = await LocalAuthentication.authenticateAsync({ promptMessage: reason, cancelLabel: 'Use PIN', disableDeviceFallback: true });
-      return r.success;
-    } catch {
-      return false;
-    }
-  }, [biometry.available]);
+  const confirmWithBiometrics = useCallback(
+    async (reason: string) => {
+      if (Platform.OS === 'web' || !biometry.available) return false;
+      try {
+        const r = await LocalAuthentication.authenticateAsync({
+          promptMessage: reason,
+          cancelLabel: 'Use PIN',
+          disableDeviceFallback: true,
+        });
+        return r.success;
+      } catch {
+        return false;
+      }
+    },
+    [biometry.available],
+  );
 
   const unlockWithBiometrics = useCallback(async () => {
     const ok = await confirmWithBiometrics('Unlock Kestrel');
@@ -153,19 +180,48 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [confirmWithBiometrics]);
 
   const send = useCallback((to: { id: string; name: string }, amount: number, note: string) => {
-    const tx: Tx = { id: 't' + Date.now().toString(36), title: `To ${to.name}`, category: 'transfer', amount: -amount, at: Date.now(), note, counterparty: to.id, status: 'completed' };
+    const tx: Tx = {
+      id: 't' + Date.now().toString(36),
+      title: `To ${to.name}`,
+      category: 'transfer',
+      amount: -amount,
+      at: Date.now(),
+      note,
+      counterparty: to.id,
+      status: 'completed',
+    };
     setTxs((l) => [tx, ...l]);
     setBalance((b) => Math.round((b - amount) * 100) / 100);
     return tx;
   }, []);
 
   const addMoney = useCallback((amount: number) => {
-    setTxs((l) => [{ id: 't' + Date.now().toString(36), title: 'Top up · Debit card ••42', category: 'income', amount, at: Date.now(), status: 'completed' }, ...l]);
+    setTxs((l) => [
+      {
+        id: 't' + Date.now().toString(36),
+        title: 'Top up · Debit card ••42',
+        category: 'income',
+        amount,
+        at: Date.now(),
+        status: 'completed',
+      },
+      ...l,
+    ]);
     setBalance((b) => Math.round((b + amount) * 100) / 100);
   }, []);
 
   const moveToSavings = useCallback((amount: number) => {
-    setTxs((l) => [{ id: 't' + Date.now().toString(36), title: 'To Savings vault', category: 'transfer', amount: -amount, at: Date.now(), status: 'completed' }, ...l]);
+    setTxs((l) => [
+      {
+        id: 't' + Date.now().toString(36),
+        title: 'To Savings vault',
+        category: 'transfer',
+        amount: -amount,
+        at: Date.now(),
+        status: 'completed',
+      },
+      ...l,
+    ]);
     setBalance((b) => Math.round((b - amount) * 100) / 100);
     setSavings((s) => Math.round((s + amount) * 100) / 100);
   }, []);
@@ -185,10 +241,60 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setLocked(true);
   }, []);
 
-  const value = useMemo<Store>(() => ({
-    ready, hasPin, locked, demo, tryDemo, name, balance, savings, txs, card, biometricsOn, biometry, hideBalance, setHideBalance,
-    setup, unlockWithPin, unlockWithBiometrics, confirmWithBiometrics, lock, send, addMoney, moveToSavings, updateCard, setBiometricsOn, reset,
-  }), [ready, hasPin, locked, demo, tryDemo, name, balance, savings, txs, card, biometricsOn, biometry, hideBalance, setup, unlockWithPin, unlockWithBiometrics, confirmWithBiometrics, lock, send, addMoney, moveToSavings, updateCard, reset]);
+  const value = useMemo<Store>(
+    () => ({
+      ready,
+      hasPin,
+      locked,
+      demo,
+      tryDemo,
+      name,
+      balance,
+      savings,
+      txs,
+      card,
+      biometricsOn,
+      biometry,
+      hideBalance,
+      setHideBalance,
+      setup,
+      unlockWithPin,
+      unlockWithBiometrics,
+      confirmWithBiometrics,
+      lock,
+      send,
+      addMoney,
+      moveToSavings,
+      updateCard,
+      setBiometricsOn,
+      reset,
+    }),
+    [
+      ready,
+      hasPin,
+      locked,
+      demo,
+      tryDemo,
+      name,
+      balance,
+      savings,
+      txs,
+      card,
+      biometricsOn,
+      biometry,
+      hideBalance,
+      setup,
+      unlockWithPin,
+      unlockWithBiometrics,
+      confirmWithBiometrics,
+      lock,
+      send,
+      addMoney,
+      moveToSavings,
+      updateCard,
+      reset,
+    ],
+  );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

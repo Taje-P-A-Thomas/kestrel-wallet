@@ -4,18 +4,33 @@ import { useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../lib/theme';
 
-type Props = { value: string; onChange: (v: string) => void; length?: number; error?: boolean; extraKey?: { icon: keyof typeof Ionicons.glyphMap; onPress: () => void; label: string } };
+type Props = {
+  value: string;
+  onChange: (v: string) => void;
+  length?: number;
+  error?: boolean;
+  extraKey?: { icon: keyof typeof Ionicons.glyphMap; onPress: () => void; label: string };
+};
 
 export function PinDots({ value, length = 4, error }: { value: string; length?: number; error?: boolean }) {
   const shake = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!error) return;
-    Animated.sequence([10, -10, 8, -8, 4, 0].map((v) => Animated.timing(shake, { toValue: v, duration: 50, useNativeDriver: true }))).start();
+    Animated.sequence(
+      [10, -10, 8, -8, 4, 0].map((v) => Animated.timing(shake, { toValue: v, duration: 50, useNativeDriver: true })),
+    ).start();
   }, [error]);
   return (
     <Animated.View style={[styles.dots, { transform: [{ translateX: shake }] }]}>
       {Array.from({ length }).map((_, i) => (
-        <View key={i} style={[styles.dot, i < value.length && styles.dotOn, error && { borderColor: colors.red, backgroundColor: i < value.length ? colors.red : 'transparent' }]} />
+        <View
+          key={i}
+          style={[
+            styles.dot,
+            i < value.length && styles.dotOn,
+            error && { borderColor: colors.red, backgroundColor: i < value.length ? colors.red : 'transparent' },
+          ]}
+        />
       ))}
     </Animated.View>
   );
@@ -39,8 +54,16 @@ export function PinPad({ value, onChange, length = 4, extraKey }: Props) {
               </Pressable>
             ) : null
           ) : (
-            <Pressable onPress={() => press(k)} style={({ pressed }) => [styles.key, pressed && { backgroundColor: colors.surface2 }]} accessibilityLabel={k === 'del' ? 'Delete' : k}>
-              {k === 'del' ? <Ionicons name="backspace-outline" size={26} color={colors.text} /> : <Text style={styles.keyText}>{k}</Text>}
+            <Pressable
+              onPress={() => press(k)}
+              style={({ pressed }) => [styles.key, pressed && { backgroundColor: colors.surface2 }]}
+              accessibilityLabel={k === 'del' ? 'Delete' : k}
+            >
+              {k === 'del' ? (
+                <Ionicons name="backspace-outline" size={26} color={colors.text} />
+              ) : (
+                <Text style={styles.keyText}>{k}</Text>
+              )}
             </Pressable>
           )}
         </View>
@@ -65,8 +88,16 @@ export function AmountPad({ value, onChange }: { value: string; onChange: (v: st
     <View style={styles.pad}>
       {keys.map((k) => (
         <View key={k} style={styles.cell}>
-          <Pressable onPress={() => press(k)} style={({ pressed }) => [styles.key, pressed && { backgroundColor: colors.surface2 }]} accessibilityLabel={k === 'del' ? 'Delete' : k}>
-            {k === 'del' ? <Ionicons name="backspace-outline" size={26} color={colors.text} /> : <Text style={styles.keyText}>{k}</Text>}
+          <Pressable
+            onPress={() => press(k)}
+            style={({ pressed }) => [styles.key, pressed && { backgroundColor: colors.surface2 }]}
+            accessibilityLabel={k === 'del' ? 'Delete' : k}
+          >
+            {k === 'del' ? (
+              <Ionicons name="backspace-outline" size={26} color={colors.text} />
+            ) : (
+              <Text style={styles.keyText}>{k}</Text>
+            )}
           </Pressable>
         </View>
       ))}

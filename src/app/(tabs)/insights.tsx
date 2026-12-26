@@ -6,7 +6,14 @@ import { Bars, Donut } from '../../components/Charts';
 import { useWallet } from '../../lib/store';
 import { categoryMeta, colors, money } from '../../lib/theme';
 
-const BUDGETS: Record<string, number> = { food: 300, groceries: 400, transport: 200, shopping: 350, entertainment: 120, bills: 250 };
+const BUDGETS: Record<string, number> = {
+  food: 300,
+  groceries: 400,
+  transport: 200,
+  shopping: 350,
+  entertainment: 120,
+  bills: 250,
+};
 
 export default function Insights() {
   const { txs } = useWallet();
@@ -27,7 +34,9 @@ export default function Insights() {
       const e = new Date(now.getFullYear(), now.getMonth() - (4 - i), 1).getTime();
       return {
         label: new Date(s).toLocaleDateString(undefined, { month: 'short' }),
-        value: txs.filter((t) => t.amount < 0 && t.category !== 'transfer' && t.at >= s && t.at < e).reduce((a, t) => a - t.amount, 0),
+        value: txs
+          .filter((t) => t.amount < 0 && t.category !== 'transfer' && t.at >= s && t.at < e)
+          .reduce((a, t) => a - t.amount, 0),
       };
     });
     return { byCat, total, months };
@@ -40,15 +49,34 @@ export default function Insights() {
       <ScrollView contentContainerStyle={styles.wrap}>
         <Text style={styles.h1}>Insights</Text>
         <View style={styles.monthRow}>
-          <Pressable style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }} onPress={() => setMonthsBack((m) => Math.min(2, m + 1))} hitSlop={10} accessibilityLabel="Previous month"><Ionicons name="chevron-back" size={22} color={monthsBack < 2 ? colors.text : colors.textMuted} /></Pressable>
+          <Pressable
+            style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
+            onPress={() => setMonthsBack((m) => Math.min(2, m + 1))}
+            hitSlop={10}
+            accessibilityLabel="Previous month"
+          >
+            <Ionicons name="chevron-back" size={22} color={monthsBack < 2 ? colors.text : colors.textMuted} />
+          </Pressable>
           <Text style={styles.month}>{monthName}</Text>
-          <Pressable style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }} onPress={() => setMonthsBack((m) => Math.max(0, m - 1))} hitSlop={10} accessibilityLabel="Next month"><Ionicons name="chevron-forward" size={22} color={monthsBack > 0 ? colors.text : colors.textMuted} /></Pressable>
+          <Pressable
+            style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
+            onPress={() => setMonthsBack((m) => Math.max(0, m - 1))}
+            hitSlop={10}
+            accessibilityLabel="Next month"
+          >
+            <Ionicons name="chevron-forward" size={22} color={monthsBack > 0 ? colors.text : colors.textMuted} />
+          </Pressable>
         </View>
 
         <View style={[styles.panel, { alignItems: 'center' }]}>
           <Donut
             data={cats.map(([k, v]) => ({ value: v, color: categoryMeta[k].color }))}
-            center={<View style={{ alignItems: 'center' }}><Text style={styles.small}>Spent</Text><Text style={styles.total}>{money(total, { cents: false })}</Text></View>}
+            center={
+              <View style={{ alignItems: 'center' }}>
+                <Text style={styles.small}>Spent</Text>
+                <Text style={styles.total}>{money(total, { cents: false })}</Text>
+              </View>
+            }
           />
           <View style={styles.legend}>
             {cats.map(([k, v]) => (
@@ -72,9 +100,21 @@ export default function Insights() {
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <Ionicons name={meta.icon as keyof typeof Ionicons.glyphMap} size={16} color={meta.color} />
                   <Text style={styles.budgetName}>{meta.label}</Text>
-                  <Text style={[styles.budgetAmt, pct > 1 && { color: colors.red }]}>{money(spent, { cents: false })} / {money(limit, { cents: false })}</Text>
+                  <Text style={[styles.budgetAmt, pct > 1 && { color: colors.red }]}>
+                    {money(spent, { cents: false })} / {money(limit, { cents: false })}
+                  </Text>
                 </View>
-                <View style={styles.bar}><View style={[styles.barFill, { width: `${Math.min(100, pct * 100)}%`, backgroundColor: pct > 1 ? colors.red : pct > 0.8 ? colors.amber : meta.color }]} /></View>
+                <View style={styles.bar}>
+                  <View
+                    style={[
+                      styles.barFill,
+                      {
+                        width: `${Math.min(100, pct * 100)}%`,
+                        backgroundColor: pct > 1 ? colors.red : pct > 0.8 ? colors.amber : meta.color,
+                      },
+                    ]}
+                  />
+                </View>
               </View>
             );
           })}
@@ -83,7 +123,9 @@ export default function Insights() {
         <Text style={styles.section}>Last 6 months</Text>
         <View style={styles.panel}>
           <Bars data={months} highlight={5 - monthsBack} />
-          <Text style={[styles.small, { marginTop: 10 }]}>Average {money(months.reduce((a, m) => a + m.value, 0) / 6, { cents: false })} a month (transfers excluded)</Text>
+          <Text style={[styles.small, { marginTop: 10 }]}>
+            Average {money(months.reduce((a, m) => a + m.value, 0) / 6, { cents: false })} a month (transfers excluded)
+          </Text>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -103,7 +145,14 @@ const styles = StyleSheet.create({
   swatch: { width: 10, height: 10, borderRadius: 3, marginRight: 10 },
   legendText: { color: colors.text, flex: 1, fontSize: 14 },
   legendPct: { color: colors.textDim, fontWeight: '700' },
-  section: { color: colors.text, fontSize: 18, fontWeight: '800', marginTop: 24, marginBottom: 10, fontVariant: ['tabular-nums'] },
+  section: {
+    color: colors.text,
+    fontSize: 18,
+    fontWeight: '800',
+    marginTop: 24,
+    marginBottom: 10,
+    fontVariant: ['tabular-nums'],
+  },
   budgetName: { color: colors.text, flex: 1, marginLeft: 8, fontWeight: '600' },
   budgetAmt: { color: colors.textDim, fontSize: 13, fontWeight: '600' },
   bar: { height: 7, borderRadius: 4, backgroundColor: colors.surface2, marginTop: 7, overflow: 'hidden' },

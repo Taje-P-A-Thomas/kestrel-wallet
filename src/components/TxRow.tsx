@@ -13,7 +13,10 @@ export function TxRow({ tx, hide, index = 0 }: { tx: Tx; hide?: boolean; index?:
   const person = tx.counterparty ? contacts.find((c) => c.id === tx.counterparty) : undefined;
   return (
     <FadeIn index={index}>
-      <Pressable onPress={() => router.push(`/tx/${tx.id}`)} style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surface2 }]}>
+      <Pressable
+        onPress={() => router.push(`/tx/${tx.id}`)}
+        style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surface2 }]}
+      >
         {person ? (
           <Avatar name={person.name} gradient={person.gradient} size={44} />
         ) : (
@@ -22,10 +25,21 @@ export function TxRow({ tx, hide, index = 0 }: { tx: Tx; hide?: boolean; index?:
           </View>
         )}
         <View style={{ flex: 1, marginLeft: 12 }}>
-          <Text style={styles.title} numberOfLines={1}>{tx.title}</Text>
-          <Text style={styles.sub}>{tx.status === 'pending' ? 'Pending · ' : ''}{meta.label} · {timeLabel(tx.at)}</Text>
+          <Text style={styles.title} numberOfLines={1}>
+            {tx.title}
+          </Text>
+          <Text style={styles.sub}>
+            {tx.status === 'pending' ? 'Pending · ' : ''}
+            {meta.label} · {timeLabel(tx.at)}
+          </Text>
         </View>
-        <Text style={[styles.amount, tx.amount > 0 && { color: colors.accent }, tx.status === 'pending' && { color: colors.textDim }]}>
+        <Text
+          style={[
+            styles.amount,
+            tx.amount > 0 && { color: colors.accent },
+            tx.status === 'pending' && { color: colors.textDim },
+          ]}
+        >
           {hide ? '•••' : money(tx.amount, { sign: tx.amount > 0 })}
         </Text>
       </Pressable>
