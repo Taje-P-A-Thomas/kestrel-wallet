@@ -3,7 +3,7 @@
 ![CI](https://github.com/Taje-P-A-Thomas/kestrel-wallet/actions/workflows/ci.yml/badge.svg)
 
 A secure-feeling money app for **Android, iPhone and web** from one React Native codebase: biometric login, live balance, spending insights, card controls and a full send-money flow.
-Concept project by **Taje Thomas**. All accounts, cards, people and transactions are demo data. **No real money moves.**
+Concept project by **Taje Thomas**. All accounts, cards, people and transactions are demo data. **No real money moves**, and the optional PayPal top-up runs on PayPal's test sandbox only.
 
 | Home | Insights | Send money |
 |---|---|---|
@@ -16,6 +16,7 @@ Concept project by **Taje Thomas**. All accounts, cards, people and transactions
 - **Biometric login**: Face ID / Touch ID / fingerprint (expo-local-authentication) with a 4-digit PIN fallback; wrong PINs shake
 - **PIN stored in the iOS Keychain / Android Keystore** (expo-secure-store); auto-lock after 1 minute in the background; lock button
 - **Home**: balance with hide/show, money in/out this month, savings vault with goal progress, 14-day spending chart, recent activity
+- **Add money**: amount keypad, from the demo debit card, or from PayPal's test sandbox when it's switched on (see below)
 - **Send money flow**: pick a contact → amount keypad with balance check → review with note → approve with biometrics or PIN → animated success
 - **Activity**: search, filters (in/out/category), grouped by day with daily totals, transaction receipts you can share
 - **Insights**: spending donut by category, budgets that turn amber then red, 6-month bar chart, month switcher
@@ -32,6 +33,26 @@ Concept project by **Taje Thomas**. All accounts, cards, people and transactions
 | State | React context store, AsyncStorage persistence, deterministic seed data |
 | Polish | expo-haptics, expo-linear-gradient, Animated card flip and success |
 | Builds | GitHub Actions APK workflow, EAS profiles, static web export |
+
+## Pay with PayPal (test sandbox)
+
+**Add money** can also offer **Pay with PayPal (test sandbox)** beside the demo debit card. It is a **test only**: it runs on PayPal's sandbox, where no real money moves, and every PayPal screen says so. The demo debit card stays the default, and when no PayPal client ID is set the app works exactly as before.
+
+- **Amounts:** the wallet is in US dollars, like PayPal, so the amount you type is the amount PayPal charges.
+- **On the web preview:** PayPal's own buttons appear on the Add money screen. After PayPal captures the test payment, the preview's server checks it with PayPal, then the money is added to the balance.
+- **On a phone:** tapping **Add with PayPal (test)** opens the web preview's PayPal page (`/paypal-checkout`) in the browser. After paying, the page sends you back into the app through its link scheme (`kestrel://paypal-return`), unlocks with your PIN or biometrics if it locked meanwhile, then checks the payment and adds the money. The web PayPal page shows no wallet data, so it isn't behind the PIN. The web preview's address is one constant, `WEB_PREVIEW_URL` in `src/lib/paypal.ts`. The phone shows the PayPal option when the build has the client ID or when the web preview's `/api/paypal-config` says PayPal is on.
+- **Server check:** `api/paypal-verify.ts` is a Vercel function that sits next to the static web export. It asks PayPal's sandbox API whether the order is COMPLETED, in US dollars, for the exact amount and for this top-up's reference. Without `PAYPAL_CLIENT_SECRET`, or if PayPal can't be reached, the payment is still added but its receipt says **PayPal sandbox test, not server-checked**. Each PayPal order id adds money once only.
+
+| Variable | Where | What it does |
+|---|---|---|
+| `NEXT_PUBLIC_PAYPAL_CLIENT_ID` | Vercel (build time) | Public client ID of a PayPal sandbox app. `npm run build:web` passes it to Expo as `EXPO_PUBLIC_PAYPAL_CLIENT_ID`. Empty means no PayPal option. |
+| `EXPO_PUBLIC_PAYPAL_CLIENT_ID` | local builds | The same client ID, set directly. |
+| `PAYPAL_CLIENT_SECRET` | Vercel (server only) | Lets `api/paypal-verify` ask PayPal about a payment. Never put it in the app. |
+| `PAYPAL_ENV` | Vercel | Leave unset for the sandbox. |
+
+See `.env.example`. After changing a variable on Vercel, redeploy so the web build picks it up.
+
+**To test it:** at [developer.paypal.com](https://developer.paypal.com) open **Testing Tools > Sandbox Accounts**, use the sandbox **Personal** (buyer) account's email and password (or create one), and pay with that on the PayPal screen. Never use a real PayPal account.
 
 ## Architecture
 ```
@@ -54,6 +75,7 @@ npx expo start --web    # web uses the PIN only
 ## Installable builds
 - **Android APK**: `.github/workflows/android-apk.yml` builds one on every push to `main` (see the `latest-apk` release).
 - EAS: `npx eas-cli@latest build -p android --profile preview`, or `-p ios` with an Apple Developer account.
+- Web preview: `npm run build:web` (runs `npx expo export -p web`; a `vercel.json` is included, with the PayPal functions in `api/`).
 
 ## Try it on any phone
 

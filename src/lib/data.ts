@@ -7,6 +7,8 @@ export type Tx = {
   note?: string;
   status?: 'completed' | 'pending';
   counterparty?: string;
+  /** Set on a top-up paid with PayPal (test sandbox); each PayPal order adds money once. */
+  paypalOrderId?: string;
 };
 
 export type Contact = { id: string; name: string; handle: string; gradient: number };

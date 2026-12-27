@@ -18,6 +18,16 @@ const secure = {
   del: (k: string) => (Platform.OS === 'web' ? AsyncStorage.removeItem(k) : SecureStore.deleteItemAsync(k)),
 };
 
+/** A PayPal (test sandbox) payment. checked: PayPal confirmed it to the server. */
+export type PaypalPayment = { orderId: string; checked: boolean };
+
+/** Each PayPal order id adds money once only. */
+export const paypalUsed = (txs: Tx[], orderId: string) => txs.some((t) => t.paypalOrderId === orderId);
+
+/** The receipt note on a PayPal top-up. */
+export const paypalNote = (checked: boolean) =>
+  checked ? 'PayPal sandbox test, checked with PayPal' : 'PayPal sandbox test, not server-checked';
+
 export type Card = { frozen: boolean; online: boolean; contactless: boolean; limit: number };
 export type Biometry = { available: boolean; label: string };
 
@@ -42,7 +52,8 @@ type Store = {
   confirmWithBiometrics: (reason: string) => Promise<boolean>;
   lock: () => void;
   send: (to: { id: string; name: string }, amount: number, note: string) => Tx;
-  addMoney: (amount: number) => void;
+  /** Adds money from the demo card, or from a PayPal test payment; false if that payment was already used. */
+  addMoney: (amount: number, paypal?: PaypalPayment) => boolean;
   moveToSavings: (amount: number) => void;
   updateCard: (c: Partial<Card>) => void;
   setBiometricsOn: (v: boolean) => void;
@@ -65,6 +76,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [hideBalance, setHideBalance] = useState(false);
   const [demo, setDemo] = useState(false);
   const backgroundedAt = useRef<number | null>(null);
+  const txsRef = useRef(txs);
+  useEffect(() => {
+    txsRef.current = txs;
+  }, [txs]);
 
   useEffect(() => {
     (async () => {
@@ -195,19 +210,21 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     return tx;
   }, []);
 
-  const addMoney = useCallback((amount: number) => {
-    setTxs((l) => [
-      {
-        id: 't' + Date.now().toString(36),
-        title: 'Top up · Debit card ••42',
-        category: 'income',
-        amount,
-        at: Date.now(),
-        status: 'completed',
-      },
-      ...l,
-    ]);
+  const addMoney = useCallback((amount: number, paypal?: PaypalPayment) => {
+    if (paypal && paypalUsed(txsRef.current, paypal.orderId)) return false;
+    const tx: Tx = {
+      id: 't' + Date.now().toString(36),
+      title: paypal ? 'Top up · PayPal (test sandbox)' : 'Top up · Debit card ••42',
+      category: 'income',
+      amount,
+      at: Date.now(),
+      status: 'completed',
+      ...(paypal ? { note: paypalNote(paypal.checked), paypalOrderId: paypal.orderId } : {}),
+    };
+    txsRef.current = [tx, ...txsRef.current];
+    setTxs((l) => [tx, ...l]);
     setBalance((b) => Math.round((b + amount) * 100) / 100);
+    return true;
   }, []);
 
   const moveToSavings = useCallback((amount: number) => {

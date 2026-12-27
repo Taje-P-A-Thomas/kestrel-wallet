@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { WalletProvider } from '../lib/store';
@@ -6,11 +6,13 @@ import { colors } from '../lib/theme';
 import { LockGate } from '../components/LockGate';
 
 export default function RootLayout() {
+  // The web PayPal page a phone opens shows no wallet data, so it isn't behind the PIN.
+  const open = usePathname() === '/paypal-checkout';
   return (
     <SafeAreaProvider>
       <WalletProvider>
         <StatusBar style="light" />
-        <LockGate>
+        <LockGate open={open}>
           <Stack
             screenOptions={{
               headerShown: false,
@@ -22,6 +24,8 @@ export default function RootLayout() {
             <Stack.Screen name="send" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="add" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="tx/[id]" />
+            <Stack.Screen name="paypal-checkout" />
+            <Stack.Screen name="paypal-return" />
           </Stack>
         </LockGate>
       </WalletProvider>

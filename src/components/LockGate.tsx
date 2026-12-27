@@ -19,8 +19,11 @@ import { colors } from '../lib/theme';
 import { PinDots, PinPad } from './PinPad';
 import { Image as RNImage } from 'react-native';
 
-/** Renders the app only when unlocked; otherwise first-run setup or the lock screen. */
-export function LockGate({ children }: { children: ReactNode }) {
+/**
+ * Renders the app only when unlocked; otherwise first-run setup or the lock screen.
+ * `open` skips the lock for a page that shows no wallet data (the PayPal page a phone opens on the web).
+ */
+export function LockGate({ children, open }: { children: ReactNode; open?: boolean }) {
   const { ready, hasPin, locked } = useWallet();
   if (!ready)
     return (
@@ -28,6 +31,7 @@ export function LockGate({ children }: { children: ReactNode }) {
         <ActivityIndicator accessibilityLabel="Loading" color={colors.accent} />
       </View>
     );
+  if (open) return <>{children}</>;
   if (!hasPin) return <Setup />;
   if (locked) return <Lock />;
   return <>{children}</>;
