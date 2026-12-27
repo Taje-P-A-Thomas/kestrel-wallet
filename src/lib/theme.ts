@@ -28,7 +28,8 @@ export const categoryMeta: Record<string, { icon: string; color: string; label: 
 
 export const money = (n: number, opts: { sign?: boolean; cents?: boolean } = {}) => {
   const abs = Math.abs(n);
-  const s = abs.toLocaleString('en-US', {
+  // Digits and decimals follow the device's own region.
+  const s = abs.toLocaleString(undefined, {
     minimumFractionDigits: opts.cents === false ? 0 : 2,
     maximumFractionDigits: opts.cents === false ? 0 : 2,
   });
