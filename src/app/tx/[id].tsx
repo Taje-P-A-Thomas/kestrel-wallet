@@ -1,26 +1,57 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar } from '../../components/Avatar';
-import { contacts } from '../../lib/data';
+import { StatusChip, toneFor } from '../../components/StatusChip';
+import { personOf } from '../../components/TxRow';
+import { useAccount } from '../../lib/account';
+import { endpoints } from '../../lib/api';
+import { txFrom, useBank } from '../../lib/bank';
+import type { Tx } from '../../lib/data';
 import { timeLabel } from '../../lib/format';
-import { useWallet } from '../../lib/store';
 import { categoryMeta, colors, money } from '../../lib/theme';
 
 export default function TxDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { txs } = useWallet();
-  const tx = txs.find((t) => t.id === id);
+  const { txs, mode } = useBank();
+  const { call } = useAccount();
+  const cached = txs.find((t) => t.id === id);
+  const [fetched, setFetched] = useState<Tx | null>(null);
+  const [state, setState] = useState<'idle' | 'loading' | 'missing'>('idle');
+  // Older lines (from search or later pages) are fetched from the server.
+  useEffect(() => {
+    if (cached || mode !== 'server' || !id) return;
+    setState('loading');
+    call((t) => endpoints.receipt(t, id), { refresh: false })
+      .then((r) => {
+        setFetched(txFrom(r.item));
+        setState('idle');
+      })
+      .catch(() => setState('missing'));
+  }, [cached, mode, id, call]);
+  const tx = cached || fetched;
   if (!tx)
     return (
-      <SafeAreaView style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: colors.textDim }}>Payment not found</Text>
+      <SafeAreaView style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 }}>
+        {state === 'loading' ? (
+          <ActivityIndicator color={colors.accent} accessibilityLabel="Loading receipt" />
+        ) : (
+          <Text style={{ color: colors.textDim }}>Payment not found</Text>
+        )}
+        <Pressable
+          onPress={() => router.back()}
+          accessibilityRole="button"
+          style={{ minHeight: 44, justifyContent: 'center' }}
+        >
+          <Text style={{ color: colors.accent, fontWeight: '700' }}>Back</Text>
+        </Pressable>
       </SafeAreaView>
     );
   const meta = categoryMeta[tx.category] || categoryMeta.shopping;
-  const person = tx.counterparty ? contacts.find((c) => c.id === tx.counterparty) : undefined;
+  const person = personOf(tx);
   const date = new Date(tx.at).toLocaleDateString(undefined, {
     weekday: 'long',
     day: 'numeric',
@@ -39,6 +70,8 @@ export default function TxDetail() {
           <Ionicons name="chevron-back" size={26} color={colors.text} />
         </Pressable>
         <Pressable
+          style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
+          accessibilityRole="button"
           onPress={() => Share.share({ message: `${tx.title}: ${money(tx.amount)} on ${date} (Kestrel demo receipt)` })}
           hitSlop={12}
           accessibilityLabel="Share receipt"
@@ -58,12 +91,19 @@ export default function TxDetail() {
         <Text style={[styles.amount, tx.amount > 0 && { color: colors.accent }]}>
           {money(tx.amount, { sign: tx.amount > 0 })}
         </Text>
-        <View style={[styles.badge, tx.status === 'pending' && { backgroundColor: 'rgba(251,191,36,0.15)' }]}>
-          <Text
-            style={{ color: tx.status === 'pending' ? colors.amber : colors.green, fontWeight: '700', fontSize: 12 }}
-          >
-            {tx.status === 'pending' ? 'Pending' : 'Completed'}
-          </Text>
+        <View style={{ marginTop: 8 }}>
+          <StatusChip
+            label={
+              tx.flagged
+                ? 'Under review'
+                : tx.status === 'pending'
+                  ? 'Pending'
+                  : tx.status === 'reversed'
+                    ? 'Reversed'
+                    : 'Completed'
+            }
+            tone={toneFor(tx.status || 'completed', tx.flagged)}
+          />
         </View>
         <View style={styles.card}>
           <Row k="Date" v={date} />
@@ -101,13 +141,6 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   amount: { color: colors.text, fontSize: 40, fontWeight: '900', marginTop: 6, fontVariant: ['tabular-nums'] },
-  badge: {
-    backgroundColor: 'rgba(52,211,153,0.15)',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 6,
-    marginTop: 8,
-  },
   card: {
     alignSelf: 'stretch',
     backgroundColor: colors.surface,

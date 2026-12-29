@@ -1,12 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Animated, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar } from '../components/Avatar';
 import { AmountPad, PinDots, PinPad } from '../components/PinPad';
-import { contacts, type Contact } from '../lib/data';
+import { PeopleSearch } from '../components/PeopleSearch';
+import { useAccount } from '../lib/account';
+import { endpoints, newIdempotencyKey } from '../lib/api';
+import { useBank, type Person } from '../lib/bank';
 import { DEMO_PIN, useWallet } from '../lib/store';
 import { colors, money } from '../lib/theme';
 
@@ -14,11 +17,30 @@ type Step = 'who' | 'amount' | 'review' | 'pin' | 'done';
 
 export default function Send() {
   const router = useRouter();
-  const { balance, send, biometricsOn, biometry, confirmWithBiometrics, unlockWithPin, card, demo } = useWallet();
-  const [step, setStep] = useState<Step>('who');
-  const [to, setTo] = useState<Contact | null>(null);
-  const [amount, setAmount] = useState('0');
-  const [note, setNote] = useState('');
+  const { biometricsOn, biometry, confirmWithBiometrics, unlockWithPin, demo } = useWallet();
+  const bank = useBank();
+  const account = useAccount();
+  const { balance, card, people, mode } = bank;
+  // Paying a request: /send?request=r12 opens straight on the review step.
+  const { request: requestId } = useLocalSearchParams<{ request?: string }>();
+  const request = requestId ? bank.requests.find((r) => r.id === requestId && r.status === 'pending') : undefined;
+  const [step, setStep] = useState<Step>(request ? 'review' : 'who');
+  const [to, setTo] = useState<Person | null>(
+    request
+      ? people.find((p) => p.handle === request.person.handle) || {
+          id: request.person.handle,
+          name: request.person.name,
+          handle: request.person.handle,
+          gradient: 0,
+        }
+      : null,
+  );
+  const [amount, setAmount] = useState(request ? String(request.amountCents / 100) : '0');
+  const [note, setNote] = useState(request?.note || '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  // One key per payment: a double tap or a retry after a timeout can't send it twice.
+  const payKey = useRef(newIdempotencyKey());
   const [pin, setPin] = useState('');
   const [pinError, setPinError] = useState(false);
   const scale = useRef(new Animated.Value(0)).current;
@@ -33,11 +55,22 @@ export default function Send() {
     setStep('pin');
   };
 
-  const finish = () => {
-    send(to!, value, note);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    setStep('done');
-    Animated.spring(scale, { toValue: 1, useNativeDriver: true, friction: 5 }).start();
+  const finish = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      if (request) await account.call((t) => endpoints.payRequest(t, request.id));
+      else await bank.send(to!, value, note, payKey.current);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      setStep('done');
+      Animated.spring(scale, { toValue: 1, useNativeDriver: true, friction: 5 }).start();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'The payment did not go through.');
+      setStep('review');
+    } finally {
+      setBusy(false);
+    }
   };
 
   useEffect(() => {
@@ -55,7 +88,8 @@ export default function Send() {
   }, [pin]);
 
   const back = () => {
-    if (step === 'amount') setStep('who');
+    if (request && (step === 'review' || step === 'who')) router.back();
+    else if (step === 'amount') setStep('who');
     else if (step === 'review') setStep('amount');
     else if (step === 'pin') setStep('review');
     else router.back();
@@ -82,14 +116,25 @@ export default function Send() {
 
       {step === 'who' && (
         <View style={styles.body}>
-          <Text style={styles.label}>Recent</Text>
-          {contacts.map((c) => (
+          {mode === 'server' ? (
+            <PeopleSearch
+              onFound={(p) => {
+                setTo(p);
+                setStep('amount');
+              }}
+            />
+          ) : null}
+          <Text style={styles.label}>{mode === 'server' ? 'People' : 'Recent'}</Text>
+          {!people.length ? <Text style={styles.small}>No contacts yet. Find someone by @handle or email.</Text> : null}
+          {people.map((c) => (
             <Pressable
               key={c.id}
               onPress={() => {
                 setTo(c);
                 setStep('amount');
               }}
+              accessibilityRole="button"
+              accessibilityLabel={`Send to ${c.name}`}
               style={({ pressed }) => [styles.contact, pressed && { backgroundColor: colors.surface2 }]}
             >
               <Avatar name={c.name} gradient={c.gradient} size={46} />
@@ -116,7 +161,13 @@ export default function Send() {
             </Text>
             <View style={styles.quick}>
               {[10, 25, 50, 100].map((q) => (
-                <Pressable key={q} onPress={() => setAmount(String(q))} style={styles.quickChip}>
+                <Pressable
+                  key={q}
+                  onPress={() => setAmount(String(q))}
+                  accessibilityRole="button"
+                  accessibilityLabel={`$${q}`}
+                  style={styles.quickChip}
+                >
                   <Text style={styles.quickText}>${q}</Text>
                 </Pressable>
               ))}
@@ -126,7 +177,12 @@ export default function Send() {
             <AmountPad value={amount} onChange={setAmount} />
             <Pressable
               disabled={!value || tooMuch}
-              onPress={() => setStep('review')}
+              onPress={() => {
+                payKey.current = newIdempotencyKey();
+                setError('');
+                setStep('review');
+              }}
+              accessibilityRole="button"
               style={[styles.cta, (!value || tooMuch) && { opacity: 0.35 }]}
             >
               <Text style={styles.ctaText}>Continue</Text>
@@ -139,7 +195,9 @@ export default function Send() {
         <View style={[styles.body, { flex: 1, justifyContent: 'space-between' }]}>
           <View>
             <View style={styles.reviewCard}>
-              <Text style={styles.small}>You're sending</Text>
+              <Text style={styles.small}>
+                {request ? `Paying ${to.name.split(' ')[0]}'s request` : "You're sending"}
+              </Text>
               <Text style={styles.reviewAmt}>{money(value)}</Text>
               <View style={styles.sep} />
               <Line label="To" value={`${to.name} (${to.handle})`} />
@@ -149,6 +207,7 @@ export default function Send() {
               <TextInput
                 accessibilityLabel="Add a note (optional)"
                 value={note}
+                editable={!request}
                 onChangeText={setNote}
                 placeholder="Add a note (optional)"
                 placeholderTextColor={colors.textMuted}
@@ -156,13 +215,25 @@ export default function Send() {
                 maxLength={60}
               />
             </View>
+            {error ? (
+              <Text style={styles.error} accessibilityLiveRegion="polite">
+                {error}
+              </Text>
+            ) : null}
+            {tooMuch ? <Text style={styles.error}>That&apos;s more than your balance of {money(balance)}.</Text> : null}
             {card.frozen && (
               <Text style={[styles.small, { marginTop: 10, textAlign: 'center' }]}>
                 Your card is frozen, but transfers from your balance still work.
               </Text>
             )}
           </View>
-          <Pressable onPress={approve} style={styles.cta}>
+          <Pressable
+            onPress={approve}
+            disabled={busy || tooMuch}
+            accessibilityRole="button"
+            style={[styles.cta, (busy || tooMuch) && { opacity: 0.5 }]}
+          >
+            {busy ? <ActivityIndicator color={colors.accentInk} accessibilityLabel="Sending" /> : null}
             <Ionicons
               name={
                 biometricsOn && biometry.available
@@ -200,7 +271,11 @@ export default function Send() {
             {money(value)} is on its way to {to.name.split(' ')[0]}
             {note ? `\n“${note}”` : ''}
           </Text>
-          <Pressable onPress={() => router.back()} style={[styles.cta, { alignSelf: 'stretch', marginTop: 40 }]}>
+          <Pressable
+            onPress={() => router.back()}
+            accessibilityRole="button"
+            style={[styles.cta, { alignSelf: 'stretch', marginTop: 40 }]}
+          >
             <Text style={styles.ctaText}>Done</Text>
           </Pressable>
         </View>
@@ -238,7 +313,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
     marginVertical: 10,
   },
-  contact: { flexDirection: 'row', alignItems: 'center', padding: 10, borderRadius: 10 },
+  contact: { flexDirection: 'row', alignItems: 'center', padding: 10, borderRadius: 10, minHeight: 56 },
   cName: { color: colors.text, fontWeight: '700', fontSize: 16 },
   cHandle: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
   toName: { color: colors.textDim, fontWeight: '600', marginTop: 8 },
@@ -254,7 +329,8 @@ const styles = StyleSheet.create({
   quick: { flexDirection: 'row', gap: 8, marginTop: 16 },
   quickChip: {
     paddingHorizontal: 14,
-    paddingVertical: 8,
+    minHeight: 44,
+    justifyContent: 'center',
     borderRadius: 8,
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -281,6 +357,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   small: { color: colors.textMuted, fontSize: 13 },
+  error: { color: colors.red, marginTop: 12, textAlign: 'center', lineHeight: 19 },
   reviewAmt: { color: colors.text, fontSize: 40, fontWeight: '900', marginTop: 4, fontVariant: ['tabular-nums'] },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginVertical: 10 },
   note: {

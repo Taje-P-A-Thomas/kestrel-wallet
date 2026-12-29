@@ -1,48 +1,27 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Bars, Donut } from '../../components/Charts';
-import { useWallet } from '../../lib/store';
+import { useInsights } from '../../lib/hooks';
 import { categoryMeta, colors, money } from '../../lib/theme';
 
-const BUDGETS: Record<string, number> = {
-  food: 300,
-  groceries: 400,
-  transport: 200,
-  shopping: 350,
-  entertainment: 120,
-  bills: 250,
+/** The oldest month the switcher goes back to (six months, like the bar chart). */
+const OLDEST = 5;
+
+const monthLabel = (key: string, opts: Intl.DateTimeFormatOptions) => {
+  const [y, m] = key.split('-').map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString(undefined, opts);
 };
 
 export default function Insights() {
-  const { txs } = useWallet();
   const [monthsBack, setMonthsBack] = useState(0);
-
-  const now = new Date();
-  const monthStart = new Date(now.getFullYear(), now.getMonth() - monthsBack, 1).getTime();
-  const monthEnd = new Date(now.getFullYear(), now.getMonth() - monthsBack + 1, 1).getTime();
-  const monthName = new Date(monthStart).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-
-  const { byCat, total, months } = useMemo(() => {
-    const spend = txs.filter((t) => t.amount < 0 && t.category !== 'transfer' && t.at >= monthStart && t.at < monthEnd);
-    const byCat: Record<string, number> = {};
-    for (const t of spend) byCat[t.category] = (byCat[t.category] || 0) - t.amount;
-    const total = Object.values(byCat).reduce((a, b) => a + b, 0);
-    const months = Array.from({ length: 6 }, (_, i) => {
-      const s = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1).getTime();
-      const e = new Date(now.getFullYear(), now.getMonth() - (4 - i), 1).getTime();
-      return {
-        label: new Date(s).toLocaleDateString(undefined, { month: 'short' }),
-        value: txs
-          .filter((t) => t.amount < 0 && t.category !== 'transfer' && t.at >= s && t.at < e)
-          .reduce((a, t) => a - t.amount, 0),
-      };
-    });
-    return { byCat, total, months };
-  }, [txs, monthStart, monthEnd]);
-
-  const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+  // Signed in, the server works these out from the ledger; offline, the phone does.
+  const ins = useInsights(monthsBack);
+  const monthName = ins.month ? monthLabel(ins.month, { month: 'long', year: 'numeric' }) : '';
+  const total = ins.totalCents / 100;
+  const cats = ins.byCategory.map((c) => [c.category, c.cents / 100] as const);
+  const months = ins.months.map((m) => ({ label: monthLabel(m.month, { month: 'short' }), value: m.cents / 100 }));
 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
@@ -51,11 +30,11 @@ export default function Insights() {
         <View style={styles.monthRow}>
           <Pressable
             style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
-            onPress={() => setMonthsBack((m) => Math.min(2, m + 1))}
+            onPress={() => setMonthsBack((m) => Math.min(OLDEST, m + 1))}
             hitSlop={10}
             accessibilityLabel="Previous month"
           >
-            <Ionicons name="chevron-back" size={22} color={monthsBack < 2 ? colors.text : colors.textMuted} />
+            <Ionicons name="chevron-back" size={22} color={monthsBack < OLDEST ? colors.text : colors.textMuted} />
           </Pressable>
           <Text style={styles.month}>{monthName}</Text>
           <Pressable
@@ -68,9 +47,18 @@ export default function Insights() {
           </Pressable>
         </View>
 
+        {ins.error ? <Text style={styles.notice}>{ins.error}</Text> : null}
+        {ins.loading ? (
+          <ActivityIndicator
+            style={{ marginVertical: 30 }}
+            color={colors.accent}
+            accessibilityLabel="Loading insights"
+          />
+        ) : null}
         <View style={[styles.panel, { alignItems: 'center' }]}>
+          {!ins.loading && !cats.length ? <Text style={styles.small}>No spending in {monthName}.</Text> : null}
           <Donut
-            data={cats.map(([k, v]) => ({ value: v, color: categoryMeta[k].color }))}
+            data={cats.map(([k, v]) => ({ value: v, color: (categoryMeta[k] || categoryMeta.shopping).color }))}
             center={
               <View style={{ alignItems: 'center' }}>
                 <Text style={styles.small}>Spent</Text>
@@ -81,8 +69,8 @@ export default function Insights() {
           <View style={styles.legend}>
             {cats.map(([k, v]) => (
               <View key={k} style={styles.legendItem}>
-                <View style={[styles.swatch, { backgroundColor: categoryMeta[k].color }]} />
-                <Text style={styles.legendText}>{categoryMeta[k].label}</Text>
+                <View style={[styles.swatch, { backgroundColor: (categoryMeta[k] || categoryMeta.shopping).color }]} />
+                <Text style={styles.legendText}>{(categoryMeta[k] || categoryMeta.shopping).label}</Text>
                 <Text style={styles.legendPct}>{Math.round((v / (total || 1)) * 100)}%</Text>
               </View>
             ))}
@@ -91,16 +79,25 @@ export default function Insights() {
 
         <Text style={styles.section}>Budgets</Text>
         <View style={styles.panel}>
-          {Object.entries(BUDGETS).map(([k, limit]) => {
-            const spent = byCat[k] || 0;
+          {ins.budgets.map((b) => {
+            const k = b.category;
+            const spent = b.spentCents / 100;
+            const limit = b.limitCents / 100;
             const pct = spent / limit;
-            const meta = categoryMeta[k];
+            const meta = categoryMeta[k] || categoryMeta.shopping;
             return (
               <View key={k} style={{ marginBottom: 14 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <Ionicons name={meta.icon as keyof typeof Ionicons.glyphMap} size={16} color={meta.color} />
                   <Text style={styles.budgetName}>{meta.label}</Text>
-                  <Text style={[styles.budgetAmt, pct > 1 && { color: colors.red }]}>
+                  <Text
+                    style={[
+                      styles.budgetAmt,
+                      b.state === 'near' && { color: colors.amber },
+                      b.state === 'over' && { color: colors.red },
+                    ]}
+                    accessibilityLabel={`${meta.label}: ${money(spent, { cents: false })} of ${money(limit, { cents: false })}${b.state === 'over' ? ', over budget' : b.state === 'near' ? ', close to the budget' : ''}`}
+                  >
                     {money(spent, { cents: false })} / {money(limit, { cents: false })}
                   </Text>
                 </View>
@@ -110,7 +107,8 @@ export default function Insights() {
                       styles.barFill,
                       {
                         width: `${Math.min(100, pct * 100)}%`,
-                        backgroundColor: pct > 1 ? colors.red : pct > 0.8 ? colors.amber : meta.color,
+                        backgroundColor:
+                          b.state === 'over' ? colors.red : b.state === 'near' ? colors.amber : meta.color,
                       },
                     ]}
                   />
@@ -122,9 +120,10 @@ export default function Insights() {
 
         <Text style={styles.section}>Last 6 months</Text>
         <View style={styles.panel}>
-          <Bars data={months} highlight={5 - monthsBack} />
+          {months.length ? <Bars data={months} highlight={5 - monthsBack} /> : null}
           <Text style={[styles.small, { marginTop: 10 }]}>
-            Average {money(months.reduce((a, m) => a + m.value, 0) / 6, { cents: false })} a month (transfers excluded)
+            Average {money(months.reduce((a, m) => a + m.value, 0) / Math.max(1, months.length), { cents: false })} a
+            month (transfers excluded)
           </Text>
         </View>
       </ScrollView>
@@ -139,6 +138,14 @@ const styles = StyleSheet.create({
   month: { color: colors.text, fontWeight: '700', fontSize: 16 },
   panel: { backgroundColor: colors.surface, borderRadius: 14, padding: 18, borderWidth: 1, borderColor: colors.border },
   small: { color: colors.textMuted, fontSize: 12 },
+  notice: {
+    color: colors.amber,
+    backgroundColor: 'rgba(251,191,36,0.1)',
+    borderRadius: 8,
+    padding: 10,
+    marginBottom: 10,
+    fontSize: 12,
+  },
   total: { color: colors.text, fontSize: 26, fontWeight: '900', fontVariant: ['tabular-nums'] },
   legend: { width: '100%', marginTop: 18, gap: 8 },
   legendItem: { flexDirection: 'row', alignItems: 'center' },

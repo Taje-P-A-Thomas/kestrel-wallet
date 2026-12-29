@@ -2,8 +2,8 @@
 
 ![CI](https://github.com/Taje-P-A-Thomas/kestrel-wallet/actions/workflows/ci.yml/badge.svg)
 
-A secure-feeling money app for **Android, iPhone and web** from one React Native codebase: biometric login, live balance, spending insights, card controls and a full send-money flow.
-Concept project by **Taje Thomas**. All accounts, cards, people and transactions are demo data. **No real money moves**, and the optional PayPal top-up runs on PayPal's test sandbox only.
+A secure-feeling money app for **Android, iPhone and web** from one React Native codebase, now **full stack**: Kestrel accounts, a double-entry ledger in Postgres, sending and requesting money between users, server-side history search and insights, card controls stored on the server, and an admin view. Biometric login and the PIN lock stay on the device.
+Concept project by **Taje Thomas**. All accounts, cards, people and transactions are demo data, clearly labelled. **No real money moves, and it is not a bank**: the optional PayPal top-up runs on PayPal's test sandbox only.
 
 | Home | Insights | Send money |
 |---|---|---|
@@ -12,7 +12,7 @@ Concept project by **Taje Thomas**. All accounts, cards, people and transactions
 ## Features
 - **Design:** Sharp, ledger-like style with even-width figures and a new falcon-wing K logo. New app icon, splash screen and web icon to match (Dec 2026).
 - **Motion:** screens slide in, lists and cards ease in one after another, and buttons spring under your finger. The balance counts up when the home screen opens.
-- **Accessibility:** every text colour meets WCAG AA contrast, every input, switch and photo has a label a screen reader can read, tap targets are at least 32 points, and no text is smaller than 11 points. Checked with axe-core during development.
+- **Accessibility:** every text colour meets WCAG AA contrast, every input, switch and photo has a label a screen reader can read, tap targets are at least 32 points (44 on the account, request, admin and card-control buttons), and no text is smaller than 11 points. Checked with axe-core during development.
 - **Biometric login**: Face ID / Touch ID / fingerprint (expo-local-authentication) with a 4-digit PIN fallback; wrong PINs shake
 - **PIN stored in the iOS Keychain / Android Keystore** (expo-secure-store); auto-lock after 1 minute in the background; lock button
 - **Home**: balance with hide/show, money in/out this month, savings vault with goal progress, 14-day spending chart, recent activity
@@ -21,7 +21,14 @@ Concept project by **Taje Thomas**. All accounts, cards, people and transactions
 - **Activity**: search, filters (in/out/category), grouped by day with daily totals, transaction receipts you can share
 - **Insights**: spending donut by category, budgets that turn amber then red, 6-month bar chart, month switcher
 - **Card**: card that flips to reveal details after biometric check, freeze, online and contactless toggles, monthly limit
-- Everything persists on the device
+- **Kestrel accounts (new)**: sign up with email and password, sign in, sign out, or one tap into the shared **demo account**. You can still keep a wallet on this phone only, with no account.
+- **Real money rules on the server (new)**: balances are the sum of a double-entry ledger; sends lock both accounts and check the balance, and an idempotency key means a double tap can never send twice. 24-hour send limit, per-transfer limit, no paying yourself.
+- **Send by @handle or email, and request money (new)**: requests show up on the other person's home screen to pay or decline. The sample people in the demo pay small requests at once.
+- **Server-side history and insights (new)**: search and filters run in Postgres, a page at a time; insights (categories, budgets, 6 months, 14 days) are summed from the ledger in your own time zone.
+- **Card controls on the server (new)**: freeze, online, contactless and the monthly limit are saved per account, and a test card payment is approved or declined by those rules.
+- **Admin view (new)**: ledger check, recent transfers to flag for review or reverse, and the users list. The demo account gets a sandboxed copy that only shows the demo and the sample people.
+- **Offline-friendly**: if the server can't be reached, signed-in users see the last copy saved on the phone ("Offline: showing what was saved on this phone"), and the phone-only wallet works exactly as before.
+- **Colour with meaning**: lime for the one main action on each screen, green for done, amber for waiting or needs a look, red only for errors and actions that can't be undone, quiet greys for everything else.
 
 ## Tech
 | Layer | Choice |
@@ -30,7 +37,10 @@ Concept project by **Taje Thomas**. All accounts, cards, people and transactions
 | Navigation | Expo Router: tabs + modals, gated by a `LockGate` |
 | Security | expo-local-authentication, expo-secure-store, AppState auto-lock |
 | Charts | Hand-built with react-native-svg (donut, bars, smooth area) |
-| State | React context store, AsyncStorage persistence, deterministic seed data |
+| State | React context stores: `WalletProvider` (PIN, biometrics, the phone-only wallet) and `AccountProvider` (session, server snapshot); `useBank()` gives screens one view of either |
+| Server | Vercel functions in `api/` (TypeScript, Web `Request`/`Response`), shared code in `server/`, `pg` driver |
+| Database | Postgres (free Neon on Vercel), schema created on first use, parameterised SQL only |
+| Auth | scrypt password hashes with a per-user salt, 32-byte session tokens stored only as SHA-256 hashes, 30-day sessions, sign-in rate limit per IP |
 | Polish | expo-haptics, expo-linear-gradient, Animated card flip and success |
 | Builds | GitHub Actions APK workflow, EAS profiles, static web export |
 
@@ -56,13 +66,65 @@ See `.env.example`. After changing a variable on Vercel, redeploy so the web bui
 
 ## Architecture
 ```
-LockGate ── no PIN ──► Setup (name, PIN, biometrics)
+ Phone app / web app (Expo Router)                Vercel                         Postgres (Neon)
+ ┌──────────────────────────────┐   HTTPS + Bearer ┌────────────────────────┐  pg  ┌──────────────────┐
+ │ LockGate (PIN, biometrics)   │ ───────────────► │ api/*.ts functions     │ ───► │ users, sessions  │
+ │ useBank(): server or phone   │ ◄─────────────── │ server/ (rules, SQL)   │      │ accounts, journal│
+ │ AccountProvider (session,    │   JSON, cents    │ PayPal sandbox check   │      │ entries, cards   │
+ │   snapshot saved on phone)   │                  └────────────────────────┘      │ money_requests   │
+ │ WalletProvider (phone-only)  │                                                  └──────────────────┘
+ └──────────────────────────────┘
+```
+- On the web the app calls the same site (`/api/...`); on a phone it calls the live web address (`WEB_PREVIEW_URL` in `src/lib/paypal.ts`). Every call has a timeout.
+- If the server can't be reached, or has no `DATABASE_URL` (it answers 503), the app says so in one line and keeps working on the phone.
+- The PIN and biometrics never leave the device. The server knows only the session token's hash.
+
+### Data model
+| Table | What it holds |
+|---|---|
+| `users` | email (unique, lower case), @handle (unique), name, scrypt password hash, role (`user`/`admin`), kind (`person`, `demo`, `sample`) |
+| `sessions` | SHA-256 of the session token, user, 30-day expiry |
+| `auth_attempts` | sign-in and sign-up tries per IP, for the rate limit (10 per 10 minutes; demo 30) |
+| `accounts` | each user's `main` and `savings` account, plus two system accounts (`funding` for demo top-ups, `merchants` for card spending). US dollars only |
+| `journal` | one money movement: kind (transfer, topup, spend, savings, reversal, …), title, category, note, status, idempotency key (unique per sender), PayPal order id (unique), flag |
+| `entries` | the cents a journal moves in or out of each account. Every journal's entries add up to zero; **a balance is always the sum of its entries, never a stored number** |
+| `cards` | frozen, online, contactless, monthly limit |
+| `money_requests` | who asks whom, amount, note, status (pending, paid, declined, cancelled), the paying journal |
+| `app_meta` | when the shared demo was last reset |
+
+### Rules the server enforces
+- Sends lock both accounts (in id order) in one transaction, then check the balance, so racing sends can't overdraw. The same idempotency key returns the first result instead of sending again.
+- Up to $5,000 a transfer and $10,000 in 24 hours; no paying yourself; you can only read your own history and requests.
+- PayPal top-ups are added only after the server confirms the order with PayPal's sandbox (amount, US dollars, reference), once per order id.
+- The shared demo is a sandbox: it can only pay and ask the sample people, nobody else can pay it, and it resets itself every 12 hours (or after 600 movements). Its admin view shows the sandbox only.
+- Admins (emails in `ADMIN_EMAILS`) can flag any transfer or reverse a completed one; a reversal is a new journal, and the original is marked reversed.
+
+### API
+All amounts are whole cents. Signed-in routes need `Authorization: Bearer <token>`.
+
+| Route | What it does |
+|---|---|
+| `POST /api/auth` | `{action:'signup', name, email, password, handle?}`, `{action:'signin', email, password}`, `{action:'demo'}`, `{action:'signout'}` |
+| `GET /api/auth` | the signed-in user |
+| `GET /api/wallet` | balance, savings, card, requests, contacts and the latest 50 lines in one answer |
+| `POST /api/wallet` | `{action:'save' \| 'withdraw', amountCents}` savings moves; `{action:'reset-demo'}` |
+| `GET /api/transactions` | `?q=&filter=all\|in\|out\|<category>&cursor=&limit=` searched on the server; `?id=` one receipt |
+| `GET /api/transfers?to=` | find a person by @handle or email (handle and name only) |
+| `POST /api/transfers` | `{to, amountCents, note?, idempotencyKey}` |
+| `GET/POST /api/requests` | list; `{action:'create', from, amountCents, note?}`, `{action:'pay' \| 'decline' \| 'cancel', id}` |
+| `GET /api/insights` | `?monthsBack=0..5&tz=<getTimezoneOffset()>` |
+| `GET/PATCH/POST /api/card` | read, change switches and limit, `{action:'test-payment', channel}` |
+| `POST /api/topup` | `{method:'card', amountCents}` or `{method:'paypal', amountCents, orderId, ref}` |
+| `GET/POST /api/admin` | overview; `{action:'flag' \| 'unflag' \| 'reverse', id, reason?}` |
+| `GET /api/paypal-config`, `POST /api/paypal-verify` | the PayPal sandbox switch and check (unchanged) |
+
+### App screens
+```
+LockGate ── no PIN ──► Welcome: Try the demo account · Sign in / Create account · Use offline on this phone
+   │                     └► PIN set-up (this device only)
    │──── locked ─────► Lock (biometrics → PIN)
    └──── unlocked ───► Tabs: Home · Activity · Insights · Card
-                         + modals: Send, Add money · Receipt
-WalletProvider (store.tsx)
-   balance · savings · transactions · card · security settings
-   send() / addMoney() / moveToSavings() / confirmWithBiometrics()
+                         + modals: Send, Request, Add money, Account · Receipt · Admin
 ```
 
 ## Run it
@@ -71,6 +133,18 @@ npm install
 npx expo start          # Expo Go on Android or iPhone (biometrics work on a real device)
 npx expo start --web    # web uses the PIN only
 ```
+`expo start --web` has no `/api`, so the app runs in its phone-only mode there. To run the server too, use the Vercel CLI with a local Postgres:
+```bash
+createdb kestrel_wallet                        # or any Postgres you can reach
+DATABASE_URL=postgres://localhost:5432/kestrel_wallet npx vercel dev
+```
+The tables, the sample people and the demo account are created on the first request.
+
+| Variable | Where | What it does |
+|---|---|---|
+| `DATABASE_URL` | Vercel (server only, sensitive) | Postgres for the api functions. Unset: every route answers 503 and the app stays on the phone. |
+| `ADMIN_EMAILS` | Vercel (optional) | Comma-separated emails that get the full admin view. |
+| `TEST_DATABASE_URL` | local / CI | A throwaway database for the server tests. |
 
 ## Installable builds
 - **Android APK**: `.github/workflows/android-apk.yml` builds one on every push to `main` (see the `latest-apk` release).
@@ -124,7 +198,11 @@ eas build -p ios --profile preview
 
 ## Checks
 `npm test` runs the unit tests, `npm run lint` and `npm run format:check` run ESLint and Prettier, and `npm run typecheck` runs TypeScript.
-GitHub Actions runs all four on every push to main (the CI badge above).
+The server tests (`tests/server-*.test.mjs`) run the real api functions against Postgres: sign-up, sign-in, the rate limit, sends, double taps, racing sends, the demo sandbox, history paging, requests, card rules, PayPal checks and the admin view, and that the whole ledger always adds up to zero. They need `TEST_DATABASE_URL` and are skipped without it:
+```bash
+TEST_DATABASE_URL=postgres://postgres:pg@localhost:5432/kestrel_wallet_test npm test
+```
+GitHub Actions runs all four on every push to main, with a Postgres service so the server tests run too (the CI badge above).
 
 ## Licence
 

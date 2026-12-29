@@ -1,37 +1,44 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Area } from '../../components/Charts';
+import { RequestsPanel } from '../../components/Requests';
+import { SyncNote } from '../../components/SyncNote';
 import { TxRow } from '../../components/TxRow';
+import { useBank } from '../../lib/bank';
+import { useInsights } from '../../lib/hooks';
 import { useWallet } from '../../lib/store';
 import { colors, money } from '../../lib/theme';
 import { useCountUp } from '../../components/Motion';
 
-const DAY = 86400000;
+/** Tells the user why a quick action didn't go through. */
+function say(message: string) {
+  if (Platform.OS === 'web') window.alert(message);
+  else Alert.alert('Kestrel', message);
+}
 
 export default function Home() {
   const router = useRouter();
-  const { name, balance, savings, txs, hideBalance, setHideBalance, lock, moveToSavings } = useWallet();
+  const { hideBalance, setHideBalance, lock } = useWallet();
+  const bank = useBank();
+  const { name, balance, savings, txs, requests, mode } = bank;
+  const insights = useInsights(0);
   const [w, setW] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const daily = insights.daily.map((c) => c / 100);
+  const spentWeek = insights.weekCents / 100;
+  const inMonth = insights.inMonthCents / 100;
+  const outMonth = insights.outMonthCents / 100;
 
-  const { spentWeek, daily, inMonth, outMonth } = useMemo(() => {
-    const now = Date.now();
-    const daily = Array.from({ length: 14 }, (_, i) => {
-      const start = new Date(now - (13 - i) * DAY).setHours(0, 0, 0, 0);
-      return txs.filter((t) => t.amount < 0 && t.at >= start && t.at < start + DAY).reduce((s, t) => s - t.amount, 0);
-    });
-    const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
-    const m = txs.filter((t) => t.at >= monthStart);
-    return {
-      daily,
-      spentWeek: daily.slice(-7).reduce((a, b) => a + b, 0),
-      inMonth: m.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0),
-      outMonth: m.filter((t) => t.amount < 0).reduce((s, t) => s - t.amount, 0),
-    };
-  }, [txs]);
+  const saveFifty = () => bank.moveToSavings(50).catch((e: Error) => say(e.message));
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await bank.refresh();
+    setRefreshing(false);
+  };
 
   const hour = new Date().getHours();
   const greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
@@ -40,7 +47,14 @@ export default function Home() {
 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.wrap}>
+      <ScrollView
+        contentContainerStyle={styles.wrap}
+        refreshControl={
+          mode === 'server' ? (
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />
+          ) : undefined
+        }
+      >
         <View style={styles.top}>
           <View>
             <Text style={styles.greet}>{greet}</Text>
@@ -50,6 +64,7 @@ export default function Home() {
             <Ionicons name="lock-closed-outline" size={20} color={colors.text} />
           </Pressable>
         </View>
+        <SyncNote />
 
         <LinearGradient
           colors={['#1B2A12', '#0F1622']}
@@ -58,7 +73,7 @@ export default function Home() {
           style={styles.balanceCard}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text style={styles.cardLabel}>Main account · USD</Text>
+            <Text style={styles.cardLabel}>Main account · USD · demo money</Text>
             <Pressable
               style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
               onPress={() => setHideBalance(!hideBalance)}
@@ -75,14 +90,15 @@ export default function Home() {
               in this month
             </Text>
             <Text style={styles.flow}>
-              <Text style={{ color: colors.red }}>↑ {hideBalance ? '•••' : money(outMonth, { cents: false })}</Text> out
+              <Text style={{ color: colors.text }}>↑ {hideBalance ? '•••' : money(outMonth, { cents: false })}</Text>{' '}
+              out
             </Text>
           </View>
           <View style={styles.actions}>
             <Action icon="arrow-up" label="Send" onPress={() => router.push('/send')} primary />
+            <Action icon="arrow-down" label="Request" onPress={() => router.push('/request')} />
             <Action icon="add" label="Add money" onPress={() => router.push('/add')} />
-            <Action icon="lock-closed" label="Save $50" onPress={() => moveToSavings(50)} />
-            <Action icon="card" label="Card" onPress={() => router.push('/card')} />
+            <Action icon="lock-closed" label="Save $50" onPress={saveFifty} />
           </View>
         </LinearGradient>
 
@@ -101,6 +117,8 @@ export default function Home() {
           </View>
           <Text style={styles.vaultAmt}>{show(savings)}</Text>
         </View>
+
+        <RequestsPanel requests={requests} hide={hideBalance} />
 
         <View style={styles.panel} onLayout={(e) => setW(e.nativeEvent.layout.width - 32)}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
@@ -126,13 +144,19 @@ export default function Home() {
           <Pressable
             style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
             onPress={() => router.push('/activity')}
+            accessibilityRole="button"
+            accessibilityLabel="See all activity"
           >
             <Text style={{ color: colors.accent, fontWeight: '700' }}>See all</Text>
           </Pressable>
         </View>
-        {txs.slice(0, 6).map((t, i) => (
-          <TxRow index={i} key={t.id} tx={t} hide={hideBalance} />
-        ))}
+        {!bank.loaded ? (
+          <Text style={styles.empty}>Loading your activity…</Text>
+        ) : txs.length ? (
+          txs.slice(0, 6).map((t, i) => <TxRow index={i} key={t.id} tx={t} hide={hideBalance} />)
+        ) : (
+          <Text style={styles.empty}>No payments yet. Add money or ask a friend to pay you.</Text>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -152,7 +176,9 @@ function Action({
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [{ alignItems: 'center', flex: 1 }, pressed && { opacity: 0.7 }]}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [{ alignItems: 'center', flex: 1, minHeight: 44 }, pressed && { opacity: 0.7 }]}
     >
       <View style={[styles.actionIcon, primary && { backgroundColor: colors.accent }]}>
         <Ionicons name={icon} size={22} color={primary ? colors.accentInk : colors.text} />
@@ -233,4 +259,5 @@ const styles = StyleSheet.create({
   panelValue: { color: colors.text, fontWeight: '900', fontSize: 18, fontVariant: ['tabular-nums'] },
   panelSub: { color: colors.textMuted, fontSize: 12 },
   section: { color: colors.text, fontSize: 18, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  empty: { color: colors.textMuted, textAlign: 'center', marginVertical: 20 },
 });

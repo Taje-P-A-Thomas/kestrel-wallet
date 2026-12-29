@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { gradientFor } from '../lib/bank';
 import { contacts, type Tx } from '../lib/data';
 import { timeLabel } from '../lib/format';
 import { categoryMeta, colors, money } from '../lib/theme';
@@ -10,11 +11,13 @@ import { FadeIn } from './Motion';
 export function TxRow({ tx, hide, index = 0 }: { tx: Tx; hide?: boolean; index?: number }) {
   const router = useRouter();
   const meta = categoryMeta[tx.category] || categoryMeta.shopping;
-  const person = tx.counterparty ? contacts.find((c) => c.id === tx.counterparty) : undefined;
+  const person = personOf(tx);
   return (
     <FadeIn index={index}>
       <Pressable
         onPress={() => router.push(`/tx/${tx.id}`)}
+        accessibilityRole="button"
+        accessibilityLabel={`${tx.title}, ${hide ? 'amount hidden' : money(tx.amount)}`}
         style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surface2 }]}
       >
         {person ? (
@@ -29,7 +32,13 @@ export function TxRow({ tx, hide, index = 0 }: { tx: Tx; hide?: boolean; index?:
             {tx.title}
           </Text>
           <Text style={styles.sub}>
-            {tx.status === 'pending' ? 'Pending · ' : ''}
+            {tx.flagged
+              ? 'Under review · '
+              : tx.status === 'pending'
+                ? 'Pending · '
+                : tx.status === 'reversed'
+                  ? 'Reversed · '
+                  : ''}
             {meta.label} · {timeLabel(tx.at)}
           </Text>
         </View>
@@ -37,7 +46,8 @@ export function TxRow({ tx, hide, index = 0 }: { tx: Tx; hide?: boolean; index?:
           style={[
             styles.amount,
             tx.amount > 0 && { color: colors.accent },
-            tx.status === 'pending' && { color: colors.textDim },
+            (tx.status === 'pending' || tx.status === 'reversed') && { color: colors.textDim },
+            tx.status === 'reversed' && { textDecorationLine: 'line-through' },
           ]}
         >
           {hide ? '•••' : money(tx.amount, { sign: tx.amount > 0 })}
@@ -45,6 +55,14 @@ export function TxRow({ tx, hide, index = 0 }: { tx: Tx; hide?: boolean; index?:
       </Pressable>
     </FadeIn>
   );
+}
+
+/** The person on the other side: a sample contact on the phone, or someone from the server. */
+export function personOf(tx: Tx): { name: string; gradient: number } | undefined {
+  if (!tx.counterparty) return undefined;
+  const local = contacts.find((c) => c.id === tx.counterparty || c.handle === tx.counterparty);
+  if (local) return local;
+  return tx.counterpartyName ? { name: tx.counterpartyName, gradient: gradientFor(tx.counterparty) } : undefined;
 }
 
 const styles = StyleSheet.create({

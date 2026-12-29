@@ -3,15 +3,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { checkPayment, isOrderId, usdText, verifyUrl } from '../lib/paypal';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useBank } from '../lib/bank';
+import { isOrderId, usdText } from '../lib/paypal';
 import { clearPending, loadPending, pendingFor } from '../lib/paypalCheckout';
-import { useWallet } from '../lib/store';
 import { colors } from '../lib/theme';
 
 export default function PaypalReturn() {
   const { order, ref } = useLocalSearchParams<{ order?: string; ref?: string }>();
-  const { addMoney } = useWallet();
+  const { addMoney } = useBank();
   const [error, setError] = useState('');
   const [added, setAdded] = useState<number | null>(null);
   const started = useRef(false);
@@ -28,14 +28,8 @@ export default function PaypalReturn() {
       if (!pending || !isOrderId(order)) {
         throw new Error("This PayPal payment doesn't match a top-up on this phone. Nothing was added.");
       }
-      const check = await checkPayment(
-        { orderId: order, usd: pending.usd, ref: pending.ref },
-        { url: verifyUrl(Platform.OS) },
-      );
-      if (!check.ok) throw new Error(`PayPal didn't confirm this payment (${check.reason}). Nothing was added.`);
-      if (!add.current(pending.usd, { orderId: order, checked: check.checked })) {
-        throw new Error('That PayPal payment was already used.');
-      }
+      // Signed in, the server checks the payment with PayPal; offline, the phone asks the web server.
+      await add.current(pending.usd, { orderId: order, ref: pending.ref });
       await clearPending();
       setAdded(pending.usd);
     })().catch((e) => setError(e instanceof Error ? e.message : 'Something went wrong.'));

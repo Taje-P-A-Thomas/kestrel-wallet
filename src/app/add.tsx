@@ -6,25 +6,17 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { SafeAreaView } from 'react-native-safe-area-context';
 import PayPalButtons from '../components/PayPalButtons';
 import { AmountPad } from '../components/PinPad';
-import {
-  checkoutPageUrl,
-  checkPayment,
-  newPaymentRef,
-  RETURN_PATH,
-  TEST_NOTE,
-  toCents,
-  usdText,
-  verifyUrl,
-} from '../lib/paypal';
+import { useBank } from '../lib/bank';
+import { checkoutPageUrl, newPaymentRef, RETURN_PATH, TEST_NOTE, toCents, usdText } from '../lib/paypal';
 import { savePending, usePaypalAvailable } from '../lib/paypalCheckout';
-import { useWallet } from '../lib/store';
 import { colors } from '../lib/theme';
 
 type Source = 'card' | 'paypal';
 
 export default function AddMoney() {
   const router = useRouter();
-  const { addMoney } = useWallet();
+  // Signed in, the server adds the money (PayPal only after it has checked the payment with PayPal).
+  const { addMoney, mode } = useBank();
   const [amount, setAmount] = useState('100');
   const [source, setSource] = useState<Source>('card');
   const [busy, setBusy] = useState(false);
@@ -44,11 +36,7 @@ export default function AddMoney() {
     setError('');
     try {
       if (paidUsd !== usd) throw new Error('The amount changed while PayPal was open. Nothing was added.');
-      const check = await checkPayment({ orderId, usd: paidUsd, ref }, { url: verifyUrl(Platform.OS) });
-      if (!check.ok) throw new Error(`PayPal didn't confirm this payment (${check.reason}). Nothing was added.`);
-      if (!addMoney(paidUsd, { orderId, checked: check.checked })) {
-        throw new Error('That PayPal payment was already used.');
-      }
+      await addMoney(paidUsd, { orderId, ref });
       router.back();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong. Try again.');
@@ -72,7 +60,13 @@ export default function AddMoney() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={styles.head}>
-        <Pressable onPress={() => router.back()} hitSlop={12} accessibilityLabel="Close">
+        <Pressable
+          onPress={() => router.back()}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+          style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
+        >
           <Ionicons name="close" size={26} color={colors.text} />
         </Pressable>
         <Text style={styles.title}>Add money</Text>
@@ -128,14 +122,26 @@ export default function AddMoney() {
                   openPaypal().catch(() => setError("PayPal didn't open. Try again, or use the demo debit card."));
                   return;
                 }
-                addMoney(value);
-                router.back();
+                setBusy(true);
+                setError('');
+                addMoney(value)
+                  .then(() => router.back())
+                  .catch((e: Error) => {
+                    setError(e.message);
+                    setBusy(false);
+                  });
               }}
               accessibilityRole="button"
               style={[styles.cta, (!valid || busy) && { opacity: 0.35 }]}
             >
               <Text style={styles.ctaText}>
-                {busy ? 'Checking PayPal…' : paypal ? `Add ${usdText(usd)} with PayPal (test)` : `Add $${amount}`}
+                {busy
+                  ? paypal
+                    ? 'Checking PayPal…'
+                    : 'Adding…'
+                  : paypal
+                    ? `Add ${usdText(usd)} with PayPal (test)`
+                    : `Add $${amount}`}
               </Text>
             </Pressable>
           )}
@@ -146,7 +152,9 @@ export default function AddMoney() {
                     ? 'Log in with a PayPal sandbox buyer account.'
                     : 'PayPal opens in your browser, then brings you back here.'
                 }`
-              : 'Demo only: no card is charged.'}
+              : mode === 'server'
+                ? 'Demo only: no card is charged. The money is added on the server.'
+                : 'Demo only: no card is charged.'}
           </Text>
         </View>
       </ScrollView>

@@ -3,11 +3,21 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRef, useState } from 'react';
 import { Alert, Animated, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AccountPanel } from '../../components/AccountPanel';
+import { CardTest } from '../../components/CardTest';
+import { useBank } from '../../lib/bank';
 import { useWallet } from '../../lib/store';
 import { colors, money } from '../../lib/theme';
 
 export default function CardScreen() {
-  const { name, card, updateCard, confirmWithBiometrics, biometry, biometricsOn, setBiometricsOn, reset } = useWallet();
+  const { confirmWithBiometrics, biometry, biometricsOn, setBiometricsOn, reset } = useWallet();
+  const bank = useBank();
+  const { name, card, mode } = bank;
+  // Card switches are stored on the server when signed in; a failed save is put back and explained.
+  const updateCard = (patch: Parameters<typeof bank.updateCard>[0]) =>
+    bank
+      .updateCard(patch)
+      .catch((e: Error) => (Platform.OS === 'web' ? window.alert(e.message) : Alert.alert('Kestrel', e.message)));
   const [revealed, setRevealed] = useState(false);
   const flip = useRef(new Animated.Value(0)).current;
 
@@ -141,6 +151,9 @@ export default function CardScreen() {
               <Pressable
                 key={l}
                 onPress={() => updateCard({ limit: l })}
+                accessibilityRole="button"
+                accessibilityLabel={`Monthly limit ${money(l, { cents: false })}`}
+                accessibilityState={{ selected: card.limit === l }}
                 style={[styles.limitChip, card.limit === l && styles.limitOn]}
               >
                 <Text style={[styles.limitText, card.limit === l && { color: colors.accentInk }]}>
@@ -150,6 +163,11 @@ export default function CardScreen() {
             ))}
           </View>
         </View>
+
+        {mode === 'server' ? <CardTest spent={card.spent} limit={card.limit} /> : null}
+
+        <Text style={styles.section}>Account</Text>
+        <AccountPanel />
 
         <Text style={styles.section}>Security</Text>
         <View style={styles.panel}>
@@ -173,9 +191,11 @@ export default function CardScreen() {
           </Row>
         </View>
 
-        <Pressable onPress={confirmReset} style={styles.reset}>
-          <Text style={{ color: colors.red, fontWeight: '700' }}>Reset demo wallet</Text>
-        </Pressable>
+        {mode === 'device' ? (
+          <Pressable onPress={confirmReset} style={styles.reset} accessibilityRole="button">
+            <Text style={{ color: colors.red, fontWeight: '700' }}>Reset demo wallet</Text>
+          </Pressable>
+        ) : null}
         <Text style={styles.foot}>
           Kestrel is a concept app by Taje Thomas. No real money, cards or bank connections.
         </Text>
@@ -238,11 +258,20 @@ const styles = StyleSheet.create({
   section: { color: colors.text, fontSize: 18, fontWeight: '800', marginTop: 22, fontVariant: ['tabular-nums'] },
   limit: { color: colors.text, fontSize: 30, fontWeight: '900', fontVariant: ['tabular-nums'] },
   limitRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  limitChip: { flex: 1, paddingVertical: 10, borderRadius: 7, backgroundColor: colors.surface2, alignItems: 'center' },
+  limitChip: {
+    flex: 1,
+    minHeight: 44,
+    justifyContent: 'center',
+    borderRadius: 7,
+    backgroundColor: colors.surface2,
+    alignItems: 'center',
+  },
   limitOn: { backgroundColor: colors.accent },
   limitText: { color: colors.textDim, fontWeight: '800' },
   reset: {
     alignItems: 'center',
+    minHeight: 48,
+    justifyContent: 'center',
     padding: 14,
     marginTop: 20,
     borderRadius: 8,

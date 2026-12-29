@@ -12,7 +12,7 @@ const AUTO_LOCK_MS = 60_000;
 export const DEMO_PIN = '1234';
 
 /** PIN lives in the Keychain / Android Keystore via SecureStore. The web demo falls back to local storage. */
-const secure = {
+export const secure = {
   get: (k: string) => (Platform.OS === 'web' ? AsyncStorage.getItem(k) : SecureStore.getItemAsync(k)),
   set: (k: string, v: string) => (Platform.OS === 'web' ? AsyncStorage.setItem(k, v) : SecureStore.setItemAsync(k, v)),
   del: (k: string) => (Platform.OS === 'web' ? AsyncStorage.removeItem(k) : SecureStore.deleteItemAsync(k)),
@@ -28,7 +28,8 @@ export const paypalUsed = (txs: Tx[], orderId: string) => txs.some((t) => t.payp
 export const paypalNote = (checked: boolean) =>
   checked ? 'PayPal sandbox test, checked with PayPal' : 'PayPal sandbox test, not server-checked';
 
-export type Card = { frozen: boolean; online: boolean; contactless: boolean; limit: number };
+/** spent: card spending this month, known when signed in. */
+export type Card = { frozen: boolean; online: boolean; contactless: boolean; limit: number; spent?: number };
 export type Biometry = { available: boolean; label: string };
 
 type Store = {

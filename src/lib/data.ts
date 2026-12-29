@@ -5,8 +5,13 @@ export type Tx = {
   amount: number; // negative = money out
   at: number;
   note?: string;
-  status?: 'completed' | 'pending';
+  status?: 'completed' | 'pending' | 'reversed';
+  /** A sample contact's id on the phone, or a person's @handle on the server. */
   counterparty?: string;
+  /** The other person's name, for lines from the server. */
+  counterpartyName?: string;
+  /** Marked for review by a Kestrel admin. */
+  flagged?: boolean;
   /** Set on a top-up paid with PayPal (test sandbox); each PayPal order adds money once. */
   paypalOrderId?: string;
 };
