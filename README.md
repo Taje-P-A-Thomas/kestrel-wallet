@@ -5,6 +5,17 @@
 A secure-feeling money app for **Android, iPhone and web** from one React Native codebase, now **full stack**: Kestrel accounts, a double-entry ledger in Postgres, sending and requesting money between users, server-side history search and insights, card controls stored on the server, and an admin view. Biometric login and the PIN lock stay on the device.
 Concept project by **Taje Thomas**. All accounts, cards, people and transactions are demo data, clearly labelled. **No real money moves, and it is not a bank**: the optional PayPal top-up runs on PayPal's test sandbox only.
 
+## Screenshots
+
+From the live web version, December 2026.
+
+| Welcome | PIN lock |
+|---|---|
+| ![Welcome: one-tap demo wallet, sign in or use offline](docs/screenshots/welcome.jpg) | ![PIN lock after signing in to the demo wallet](docs/screenshots/pin-lock.jpg) |
+| Welcome: one-tap demo wallet, sign in or use offline | PIN lock after signing in to the demo wallet |
+
+On a phone:
+
 | Home | Insights | Send money |
 |---|---|---|
 | ![Home](docs/screenshots/03-home.png) | ![Insights](docs/screenshots/04-insights.png) | ![Review](docs/screenshots/08-review.png) |
