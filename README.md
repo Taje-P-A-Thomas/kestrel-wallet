@@ -3,7 +3,7 @@
 ![CI](https://github.com/Taje-P-A-Thomas/kestrel-wallet/actions/workflows/ci.yml/badge.svg)
 
 A secure-feeling money app for **Android, iPhone and web** from one React Native codebase, now **full stack**: Kestrel accounts, a double-entry ledger in Postgres, sending and requesting money between users, server-side history search and insights, card controls stored on the server, and an admin view. Biometric login and the PIN lock stay on the device.
-Concept project by **Taje Thomas**. All accounts, cards, people and transactions are demo data, clearly labelled. **No real money moves, and it is not a bank**: the optional PayPal top-up runs on PayPal's test sandbox only.
+Concept project. Designed and Developed by Tajé Pierre André Thomas. All accounts, cards, people and transactions are demo data, clearly labelled. **No real money moves, and it is not a bank**: the optional PayPal top-up runs on PayPal's test sandbox only.
 
 ## Screenshots
 

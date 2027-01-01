@@ -143,7 +143,9 @@ export function Setup() {
                 onBack={() => setStep('welcome')}
               />
             )}
-            <Text style={styles.note}>Concept app by Taje Thomas · no real accounts or money</Text>
+            <Text style={styles.note}>
+              Concept app · Designed and Developed by Tajé Pierre André Thomas · no real accounts or money
+            </Text>
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>

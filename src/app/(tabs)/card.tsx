@@ -197,7 +197,8 @@ export default function CardScreen() {
           </Pressable>
         ) : null}
         <Text style={styles.foot}>
-          Kestrel is a concept app by Taje Thomas. No real money, cards or bank connections.
+          Kestrel is a concept app. Designed and Developed by Tajé Pierre André Thomas. No real money, cards or bank
+          connections.
         </Text>
       </ScrollView>
     </SafeAreaView>

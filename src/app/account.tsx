@@ -34,7 +34,9 @@ export default function AccountScreen() {
           ) : (
             <AuthForm onDone={() => router.back()} />
           )}
-          <Text style={styles.note}>Concept app by Taje Thomas · demo money only, no real bank</Text>
+          <Text style={styles.note}>
+            Concept app · Designed and Developed by Tajé Pierre André Thomas · demo money only, no real bank
+          </Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
